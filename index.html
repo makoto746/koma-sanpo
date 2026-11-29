@@ -329,6 +329,18 @@
       }
       .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
       .hidden-file{display:none;}
+      .import-badge{display:inline-block; background:var(--blue-soft); color:var(--blue); font-size:.68rem; font-weight:900; padding:1px 7px; border-radius:999px; margin-left:6px; white-space:nowrap; vertical-align:middle;}
+      .gpx-status{font-size:.85rem; margin:10px 0 0; min-height:1.2em;}
+      .gpx-status.err{color:var(--danger); font-weight:700;}
+      .gpx-status.ok{color:var(--green-deep); font-weight:700;}
+      .course-edit{display:flex; gap:8px; margin-top:12px; align-items:center;}
+      .course-edit input{flex:1;}
+      .import-pop{position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:70; background:rgba(0,0,0,.45); padding:18px;}
+      .import-pop.show{display:flex;}
+      .import-pop-card{background:var(--surface); border:3px solid var(--gold); border-radius:26px; padding:22px 20px; max-width:520px; width:100%; max-height:86vh; overflow:auto; box-shadow:0 14px 44px rgba(0,0,0,.3); text-align:center;}
+      .import-pop-card h3{font-family:"Zen Maru Gothic",sans-serif; margin:0 0 6px; font-size:1.15rem;}
+      .import-pop-card .summary{font-weight:900; color:var(--accent-deep); margin:6px 0 10px;}
+      .import-list{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:12px 0;}
       footer{color:var(--muted); font-size:.78rem; text-align:center; margin-top:26px;}
 
       /* ===== かわいい装飾（追加分） ===== */
@@ -550,6 +562,19 @@
       <!-- ===== 履歴 ===== -->
       <section class="panel" id="panel-history" aria-labelledby="tab-history">
         <div class="card">
+          <h2>Watch記録を取り込む</h2>
+          <p style="margin:0; font-size:.9rem; color:var(--muted);">Apple Watchの「ワークアウト」で歩いた記録をGPXファイルで取り込めます。画面を閉じて歩いても、帰ってから取り込めば距離とルートが履歴に入ります。500mごとにアイテムもまとめて付きます。</p>
+          <div class="btn-row" style="margin-top:12px;">
+            <button type="button" class="btn accent" id="gpxImportBtn">⌚ Watch記録を取り込む（GPX）</button>
+          </div>
+          <input type="file" class="hidden-file" id="gpxFile" accept=".gpx,application/gpx+xml,text/xml,application/xml" />
+          <p class="gpx-status" id="gpxStatus" role="status"></p>
+          <ul class="note-list">
+            <li>GPXの出し方：iPhoneの「フィットネス」やStravaなどからワークアウトをGPXで書き出し、このボタンで選んでください。</li>
+            <li>時刻が入っていないGPXは、取り込んだ日を日付にして距離だけ取り込みます。</li>
+          </ul>
+        </div>
+        <div class="card">
           <h2>散歩の履歴</h2>
           <div id="historyList"></div>
         </div>
@@ -619,6 +644,20 @@
         <div class="g" id="popGlyph">🎾</div>
         <div class="nm" id="popName">テニスボール</div>
         <div class="pt" id="popPts">+10 pt</div>
+      </div>
+    </div>
+    <div class="import-pop" id="importPop" aria-hidden="true">
+      <div class="import-pop-card">
+        <div style="font-size:2rem;">⌚✨</div>
+        <h3>Watch記録を取り込みました</h3>
+        <p class="summary" id="importSummary">0.00km歩きました</p>
+        <p id="importItemHead" style="margin:0; font-size:.92rem;"></p>
+        <div class="import-list" id="importItemList"></div>
+        <p id="importDetail" style="font-size:.85rem; color:var(--muted); margin:8px 0 0;"></p>
+        <div class="btn-row" style="margin-top:16px;">
+          <button type="button" class="btn accent" id="importPopClose">履歴で見る</button>
+          <button type="button" class="btn ghost" id="importPopClose2">閉じる</button>
+        </div>
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
@@ -1202,6 +1241,7 @@
           var dEl = document.createElement("span"); dEl.className = "walk-date"; dEl.textContent = fmtDate(w.startedAt);
           var cEl = document.createElement("span"); cEl.className = "walk-course"; cEl.textContent = w.course ? "　" + w.course : "";
           left.appendChild(dEl); left.appendChild(cEl);
+          if (w.imported){ var bd = document.createElement("span"); bd.className = "import-badge"; bd.textContent = "⌚ Watch取込"; left.appendChild(bd); }
           var nums = document.createElement("span"); nums.className = "walk-nums";
           var dd = document.createElement("div"); dd.className = "d"; dd.textContent = (w.distanceM/1000).toFixed(2) + " km";
           var tt = document.createElement("div"); tt.className = "t"; tt.textContent = fmtDurShort(w.durationSec) + "・スポット" + (w.spots ? w.spots.length : 0) + (w.items && w.items.length ? "・アイテム" + w.items.length : "");
@@ -1239,6 +1279,19 @@
           if (w.memo){
             var memo = document.createElement("p"); memo.className = "walk-memo"; memo.textContent = w.memo;
             detail.appendChild(memo);
+          }
+          if (w.imported){
+            var editWrap = document.createElement("div"); editWrap.className = "course-edit";
+            var cInput = document.createElement("input"); cInput.className = "text-input"; cInput.type = "text"; cInput.value = w.course || "Watchの散歩"; cInput.setAttribute("aria-label","コース名");
+            var cSave = document.createElement("button"); cSave.type = "button"; cSave.className = "btn"; cSave.textContent = "コース名を保存";
+            cSave.addEventListener("click", function(){
+              var v = cInput.value.trim(); if (!v){ toast("コース名を入れてください"); return; }
+              w.course = v; saveJSON(LS_WALKS, walks); toast("コース名を保存しました"); renderHistory();
+            });
+            editWrap.appendChild(cInput); editWrap.appendChild(cSave);
+            detail.appendChild(editWrap);
+            var srcNote = document.createElement("p"); srcNote.style.cssText = "font-size:.78rem; color:var(--muted); margin:8px 0 0;"; srcNote.textContent = "出典：GPX取り込み（Apple Watch等のワークアウト）";
+            detail.appendChild(srcNote);
           }
           var row = document.createElement("div"); row.className = "btn-row"; row.style.marginTop = "12px";
           if (w.points && w.points.length){
@@ -1300,6 +1353,134 @@
       }
       $("monthPrev").addEventListener("click", function(){ monthOffset--; renderSummary(); });
       $("monthNext").addEventListener("click", function(){ if (monthOffset < 0){ monthOffset++; renderSummary(); } });
+
+      /* ---------- GPX取り込み（Watch記録） ---------- */
+      function setGpxStatus(msg, kind){
+        var el = $("gpxStatus"); if (!el) return;
+        el.textContent = msg || ""; el.className = "gpx-status" + (kind ? " " + kind : "");
+      }
+      function parseGPX(text){
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(text, "application/xml");
+        if (doc.getElementsByTagName("parsererror").length) throw new Error("parse");
+        var nodes = doc.getElementsByTagName("trkpt");
+        // 名前空間付きの場合のフォールバック
+        if (!nodes.length) nodes = doc.querySelectorAll("trkpt");
+        var pts = [];
+        for (var i=0;i<nodes.length;i++){
+          var n = nodes[i];
+          var lat = parseFloat(n.getAttribute("lat"));
+          var lon = parseFloat(n.getAttribute("lon") || n.getAttribute("lng"));
+          if (!isFinite(lat) || !isFinite(lon)) continue;
+          var timeMs = null;
+          var tEls = n.getElementsByTagName("time");
+          if (tEls.length && tEls[0].textContent){
+            var d = new Date(tEls[0].textContent.trim());
+            if (!isNaN(d.getTime())) timeMs = d.getTime();
+          }
+          pts.push({ lat: lat, lng: lon, t: timeMs });
+        }
+        if (!pts.length) throw new Error("no-points");
+        var dist = 0;
+        for (var j=1;j<pts.length;j++){
+          var dd = haversine(pts[j-1], pts[j]);
+          if (dd > 1000) continue; // 飛び値は捨てる
+          dist += dd;
+        }
+        var firstT = null, lastT = null;
+        for (var k=0;k<pts.length;k++){ if (pts[k].t != null){ if (firstT == null) firstT = pts[k].t; lastT = pts[k].t; } }
+        var durationSec = 0;
+        if (firstT != null && lastT != null && lastT > firstT) durationSec = Math.round((lastT - firstT)/1000);
+        var startedAt = firstT != null ? new Date(firstT).toISOString() : new Date().toISOString();
+        // 保存形式に合わせ、t が無い点は開始時刻で補う
+        var baseT = firstT != null ? firstT : Date.now();
+        var savePts = pts.map(function(p, idx){ return { lat:p.lat, lng:p.lng, t: p.t != null ? p.t : baseT + idx*1000 }; });
+        return { points: savePts, distanceM: Math.round(dist), durationSec: durationSec, startedAt: startedAt, hasTime: firstT != null };
+      }
+      function collectItemsForImport(count){
+        var gotList = [];
+        var totalPts = 0;
+        for (var i=0;i<count;i++){
+          var it = pickItem();
+          collection.counts[it.id] = (collection.counts[it.id] || 0) + 1;
+          collection.points += it.pts;
+          totalPts += it.pts;
+          var entry = { id: it.id, pts: it.pts, at: new Date().toISOString(), kind: "import" };
+          collection.log.unshift(entry);
+          gotList.push({ id: it.id, pts: it.pts, elapsed: 0, dist: 0, kind: "import" });
+        }
+        if (collection.log.length > 100) collection.log.length = 100;
+        if (count) saveCollection();
+        return { list: gotList, totalPts: totalPts };
+      }
+      function showImportPop(walk, got){
+        $("importSummary").textContent = (walk.distanceM/1000).toFixed(2) + "km歩いたので、アイテムを" + got.list.length + "個ゲット！";
+        $("importItemHead").textContent = got.list.length ? "獲得アイテム（合計 +" + got.totalPts + "pt）" : "500m未満だったので、今回のアイテムはありませんでした。記録は保存されました。";
+        var box = $("importItemList"); box.innerHTML = "";
+        got.list.forEach(function(g){
+          var chip = makeItemChip(g);
+          if (chip) box.appendChild(chip);
+        });
+        var det = [];
+        det.push(fmtDate(walk.startedAt));
+        det.push("時間 " + fmtDurShort(walk.durationSec || 0));
+        det.push("ルート " + (walk.points ? walk.points.length : 0) + "地点");
+        if (!walk.hasTime) det.push("時刻なしのため取り込み日で保存");
+        $("importDetail").textContent = det.join(" ・ ");
+        $("importPop").classList.add("show");
+        $("importPop").setAttribute("aria-hidden","false");
+      }
+      function closeImportPop(goHistory){
+        $("importPop").classList.remove("show");
+        $("importPop").setAttribute("aria-hidden","true");
+        if (goHistory) switchTab("history");
+      }
+      if ($("importPopClose")) $("importPopClose").addEventListener("click", function(){ closeImportPop(true); });
+      if ($("importPopClose2")) $("importPopClose2").addEventListener("click", function(){ closeImportPop(false); });
+      if ($("gpxImportBtn")) $("gpxImportBtn").addEventListener("click", function(){ $("gpxFile").click(); });
+      if ($("gpxFile")) $("gpxFile").addEventListener("change", function(){
+        var f = this.files && this.files[0]; this.value = "";
+        if (!f) return;
+        setGpxStatus("読み込み中…", "");
+        var reader = new FileReader();
+        reader.onload = function(){
+          try {
+            var parsed = parseGPX(String(reader.result || ""));
+            if (!parsed.points.length) throw new Error("no-points");
+            var itemCount = Math.floor(parsed.distanceM / ITEM_STEP);
+            var got = collectItemsForImport(itemCount);
+            var walk = {
+              id: "w" + Date.now() + Math.floor(Math.random()*1000),
+              startedAt: parsed.startedAt,
+              durationSec: parsed.durationSec,
+              distanceM: parsed.distanceM,
+              course: "Watchの散歩",
+              memo: "",
+              points: parsed.points,
+              spots: [],
+              items: got.list,
+              pointsEarned: got.totalPts,
+              imported: true,
+              source: "gpx",
+              hasTime: parsed.hasTime
+            };
+            walks.unshift(walk);
+            walks.sort(function(a,b){ return new Date(b.startedAt) - new Date(a.startedAt); });
+            saveJSON(LS_WALKS, walks);
+            setGpxStatus("取り込みました：" + (parsed.distanceM/1000).toFixed(2) + "km ・ アイテム" + got.list.length + "個", "ok");
+            toast("Watch記録を取り込みました");
+            if (navigator.vibrate){ try{ navigator.vibrate(got.list.length ? [60,40,90] : 60); }catch(e){} }
+            showImportPop(walk, got);
+            renderHistory();
+          } catch(e){
+            var msg = (e && e.message === "no-points") ? "GPXの中にルート（trkpt）が見つかりませんでした。ワークアウトのGPXか確認してください。" : "GPXを読み込めませんでした。ファイルが壊れているか、形式が違う可能性があります。";
+            setGpxStatus(msg, "err");
+            toast("取り込めませんでした");
+          }
+        };
+        reader.onerror = function(){ setGpxStatus("ファイルの読み込みに失敗しました。もう一度選んでください。", "err"); };
+        reader.readAsText(f);
+      });
 
       /* ---------- 書き出し・読み込み ---------- */
       $("exportBtn").addEventListener("click", function(){
