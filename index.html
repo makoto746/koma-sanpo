@@ -17,6 +17,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
       :root{
         --bg:#FFF6F1;
@@ -472,6 +474,81 @@
         .deco .dc,.dogline::after,.start-btn,.item-bar i,.item-pop-card::before,.item-pop-card::after{animation:none !important;}
         .btn:active,.spot-btn:active,.start-btn:active{transform:none;}
       }
+
+      /* ===== 折りたたみ（ホーム画面に追加する） ===== */
+      details.fold-card{padding:0;}
+      .fold-summary{
+        list-style:none; cursor:pointer; padding:18px;
+        display:flex; align-items:center; gap:.4em;
+        font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;
+        font-weight:700; font-size:1.08rem; color:var(--ink);
+      }
+      .fold-summary::-webkit-details-marker{display:none;}
+      .fold-summary::before{
+        content:""; display:inline-block; width:1.05em; height:1.05em; flex:none;
+        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23F2607E'%3E%3Ccircle cx='7.5' cy='8' r='2.4'/%3E%3Ccircle cx='16.5' cy='8' r='2.4'/%3E%3Ccircle cx='4.8' cy='13.5' r='2'/%3E%3Ccircle cx='19.2' cy='13.5' r='2'/%3E%3Cellipse cx='12' cy='16.8' rx='4.4' ry='3.6'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+      }
+      .fold-summary::after{content:"♥"; color:var(--accent); opacity:.4; font-size:.78em;}
+      .fold-hint{margin-left:auto; font-size:.75rem; color:var(--muted); font-weight:700; white-space:nowrap;}
+      .fold-chev{color:var(--accent); font-size:.9em; transition:transform .25s ease; flex:none;}
+      details.fold-card[open ] .fold-chev{transform:rotate(180deg);}
+      .fold-body{padding:0 18px 18px;}
+      @media (prefers-reduced-motion: reduce){ .fold-chev{transition:none;} }
+
+      /* ===== 実地図（Leaflet） ===== */
+      .map-box{
+        position:relative; z-index:0; isolation:isolate;
+        height:240px; margin-top:12px;
+        border:2px solid var(--line); border-radius:16px; overflow:hidden;
+        background:var(--surface-2);
+      }
+      .map-box.hist{height:220px; margin-top:12px;}
+      .leaflet-container{font:inherit; background:var(--surface-2);}
+      .flower-ic{background:transparent; border:none; font-size:15px; line-height:1; text-align:center; text-shadow:0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;}
+
+      /* ===== 散歩モード（省電力・誤タップ防止） ===== */
+      .walk-mode-btn{
+        display:flex; align-items:center; justify-content:center; gap:8px;
+        width:100%; margin-top:10px; padding:12px;
+        border-radius:999px; border:2px dashed var(--lav);
+        background:var(--lav-soft); color:var(--ink);
+        font-weight:900; font-size:1rem;
+        font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;
+      }
+      .walk-mode-btn:active{transform:scale(.98);}
+      .walk-mode{
+        position:fixed; inset:0; z-index:58;
+        background:#070405; color:#F3E4E8;
+        display:flex; align-items:center; justify-content:center;
+        padding:24px 20px calc(24px + env(safe-area-inset-bottom));
+      }
+      .wm-inner{width:100%; max-width:440px; text-align:center;}
+      .wm-label{font-size:.85rem; letter-spacing:.22em; color:#B98A96; font-weight:700;}
+      .wm-time{
+        font-family:"Zen Maru Gothic",sans-serif; font-weight:900;
+        font-size:3.9rem; line-height:1.1; color:#FFB3C4;
+        font-variant-numeric:tabular-nums; margin-top:10px;
+      }
+      .wm-dist{font-family:"Zen Maru Gothic",sans-serif; font-weight:900; font-size:2.3rem; line-height:1.2; font-variant-numeric:tabular-nums;}
+      .wm-dist small{font-size:1.05rem; color:#B98A96; font-weight:700;}
+      .wm-next{margin-top:16px; font-size:1.12rem; font-weight:700; color:#FFD9A8;}
+      .wm-egg{margin-top:20px;}
+      .wm-egg-text{font-size:1.02rem; font-weight:700;}
+      .wm-bar{height:14px; background:#241419; border:2px solid #4A2A33; border-radius:99px; overflow:hidden; margin-top:8px;}
+      .wm-bar i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#8F76C9,#C2556F); border-radius:99px;}
+      .wm-gps{margin-top:14px; font-size:.85rem; color:#8A6A72; min-height:1.3em;}
+      .wm-exit{
+        position:relative; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none;
+        width:100%; margin-top:30px; padding:17px;
+        border-radius:999px; border:2px solid #6E4350; background:#17090D; color:#F3E4E8;
+        font-weight:900; font-size:1.08rem;
+        font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;
+      }
+      .wm-exit-fill{position:absolute; left:0; top:0; bottom:0; width:0%; background:rgba(242,96,126,.45); pointer-events:none;}
+      .wm-exit-fill.holding{transition:width 2s linear; width:100%;}
+      .wm-exit-label{position:relative;}
+      .wm-note{margin-top:12px; font-size:.78rem; color:#8A6A72;}
+      .toast{z-index:95;}
     </style>
   </head>
   <body>
@@ -543,10 +620,12 @@
             <button type="button" class="btn" id="pauseBtn">一時停止</button>
             <button type="button" class="btn primary" id="finishBtn">終了して保存へ</button>
           </div>
+          <button type="button" class="walk-mode-btn" id="walkModeBtn" hidden>🌙 散歩モード（画面を暗くして誤タップ防止）</button>
 
           <div class="trace-box" id="traceBox">
             <p class="trace-empty">歩き出すと、ここにコースの軌跡が出ます</p>
           </div>
+          <div class="map-box" id="liveMap" hidden role="img" aria-label="現在地と散歩コースの地図"></div>
         </div>
 
         <div class="card" id="spotCard">
@@ -593,20 +672,22 @@
           </div>
         </div>
 
-        <div class="card">
-          <h2>ホーム画面に追加する</h2>
-          <p style="margin:0; font-size:.93rem;" id="standaloneNote">Safariでこのページを開いて、下の手順で追加すると、アイコンから直接開けるようになります。</p>
-          <ol class="steps">
-            <li><span class="n">1</span><span>Safariの下部（または上部）にある<strong>共有ボタン</strong>（四角から矢印が出たマーク）をタップ</span></li>
-            <li><span class="n">2</span><span>メニューを下にスクロールして<strong>「ホーム画面に追加」</strong>を選ぶ</span></li>
-            <li><span class="n">3</span><span>名前を確認して<strong>「追加」</strong>をタップ。これでアイコンが置かれます</span></li>
-          </ol>
-          <ul class="note-list">
-            <li>記録はこのiPhoneの中だけに保存されます。Muse版の記録帳とはつながりません。</li>
-            <li>GPSの記録は、このページを開いている間だけです。散歩中は画面を開いたままにしてください（スリープすると止まります）。</li>
-            <li>途中でページを閉じても、記録は下書きとして残り、次に開いたときに再開できます。</li>
-          </ul>
-        </div>
+        <details class="card fold-card" id="homeGuide">
+          <summary class="fold-summary">ホーム画面に追加する<span class="fold-hint">タップで開く</span><span class="fold-chev" aria-hidden="true">▾</span></summary>
+          <div class="fold-body">
+            <p style="margin:0; font-size:.93rem;" id="standaloneNote">Safariでこのページを開いて、下の手順で追加すると、アイコンから直接開けるようになります。</p>
+            <ol class="steps">
+              <li><span class="n">1</span><span>Safariの下部（または上部）にある<strong>共有ボタン</strong>（四角から矢印が出たマーク）をタップ</span></li>
+              <li><span class="n">2</span><span>メニューを下にスクロールして<strong>「ホーム画面に追加」</strong>を選ぶ</span></li>
+              <li><span class="n">3</span><span>名前を確認して<strong>「追加」</strong>をタップ。これでアイコンが置かれます</span></li>
+            </ol>
+            <ul class="note-list">
+              <li>記録はこのiPhoneの中だけに保存されます。Muse版の記録帳とはつながりません。</li>
+              <li>GPSの記録は、このページを開いている間だけです。散歩中は画面を開いたままにしてください（スリープすると止まります）。</li>
+              <li>途中でページを閉じても、記録は下書きとして残り、次に開いたときに再開できます。</li>
+            </ul>
+          </div>
+        </details>
       </section>
 
       <!-- ===== 履歴 ===== -->
@@ -746,6 +827,35 @@
         <div class="nm" id="hatchName">ひよこ</div>
         <div class="pt" id="hatchDesc" style="color:var(--muted); font-size:.9rem; font-weight:700;"></div>
         <div class="pt" id="hatchTier"></div>
+      </div>
+    </div>
+    <div class="walk-mode" id="walkMode" hidden>
+      <div class="wm-inner">
+        <div class="wm-label">🌙 散歩モード中</div>
+        <div class="wm-time" id="wmTime">0:00:00</div>
+        <div class="wm-dist"><span id="wmDist">0.00</span><small> km</small></div>
+        <div class="wm-next" id="wmNext">次のアイテムまで あと 500m</div>
+        <div class="wm-egg">
+          <div class="wm-egg-text" id="wmEggText">🥚 たまご 孵化まで あと 1,000m</div>
+          <div class="wm-bar"><i id="wmEggBar"></i></div>
+        </div>
+        <div class="wm-gps" id="wmGps"></div>
+        <button type="button" class="wm-exit" id="wmExit"><span class="wm-exit-fill" id="wmExitFill"></span><span class="wm-exit-label">長押しで もどる（約2秒）</span></button>
+        <p class="wm-note">誤タップ防止のため、この画面の間は他のボタンを押せません</p>
+      </div>
+    </div>
+    <div class="import-pop" id="sharePop" aria-hidden="true">
+      <div class="import-pop-card">
+        <div style="font-size:2rem;">🎉🐾</div>
+        <h3>完歩カードができました！</h3>
+        <canvas id="shareCanvas" width="1080" height="1080" style="width:100%; height:auto; border-radius:18px; border:2px solid var(--line); display:block;" role="img" aria-label="今日の散歩のシェアカード画像"></canvas>
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="button" class="btn accent" id="shareSaveBtn">🖼 画像を保存</button>
+          <button type="button" class="btn" id="shareShareBtn" hidden>共有する</button>
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button type="button" class="btn ghost" id="shareCloseBtn">閉じて履歴を見る</button>
+        </div>
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
@@ -955,6 +1065,9 @@
         game.buddyLog.unshift({ id: b.id, at: new Date().toISOString() });
         if (game.buddyLog.length > 100) game.buddyLog.length = 100;
         saveGame();
+        if (typeof session !== "undefined" && session){
+          (session.hatchedBuddies = session.hatchedBuddies || []).push(b.id);
+        }
         if (live) showHatchPop(b);
         return b;
       }
@@ -1134,6 +1247,7 @@
         if (name === "history") renderHistory();
         if (name === "summary") renderSummary();
         if (name === "items") renderItems();
+        if (name === "record" && liveMap) setTimeout(function(){ try { liveMap.invalidateSize(); } catch(e){} }, 80);
         window.scrollTo(0,0);
       }
       for (var ti=0; ti<tabBtns.length; ti++){
@@ -1206,6 +1320,7 @@
           distance: session.distance, points: session.points, spots: session.spots,
           items: session.items, pointsEarned: session.pointsEarned, nextItemAt: session.nextItemAt,
           lastSurpriseDist: session.lastSurpriseDist || 0,
+          hatchedBuddies: session.hatchedBuddies || [],
           savedAt: Date.now()
         });
       }
@@ -1222,9 +1337,10 @@
           cnts[j].textContent = counts[k] ? counts[k] + "回" : "";
         }
         renderSpotLog();
-        renderTrace($("traceBox"), session ? session.points : [], session ? session.spots : []);
+        if (!updateLiveMap()) renderTrace($("traceBox"), session ? session.points : [], session ? session.spots : []);
         renderItemsLive();
         renderGameLive();
+        updateWalkMode();
       }
       function makeItemChip(got){
         var it = itemById(got.id); if (!it) return null;
@@ -1416,10 +1532,135 @@
         else box.innerHTML = '<p class="trace-empty">歩き出すと、ここにコースの軌跡が出ます</p>';
       }
 
+      /* ---------- 実地図（Leaflet + OpenStreetMap） ---------- */
+      var leafletBroken = false;
+      var liveMap = null, liveLine = null, liveStartMk = null, liveCurMk = null;
+      function leafletOK(){ return !leafletBroken && typeof L !== "undefined"; }
+      function osmLayer(){
+        return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+        });
+      }
+      /* タイルが1枚も読めずエラーばかりなら、地図を諦めてSVGに切り替える */
+      function watchTiles(layer, onFail){
+        var loads = 0, errs = 0, done = false;
+        layer.on("tileload", function(){ loads++; });
+        layer.on("tileerror", function(){ errs++; });
+        setTimeout(function(){
+          if (!done && loads === 0 && errs >= 2 && onFail){ done = true; onFail(); }
+        }, 6000);
+      }
+      function flowerLatLngs(points){
+        var out = [];
+        if (!points || points.length < 2) return out;
+        var acc = 0, next = FLOWER_STEP;
+        for (var i=1;i<points.length && out.length < 80;i++){
+          var seg = haversine(points[i-1], points[i]);
+          while (next <= acc + seg && out.length < 80){
+            var frac = seg > 0 ? (next - acc) / seg : 0;
+            out.push({
+              lat: points[i-1].lat + (points[i].lat - points[i-1].lat) * frac,
+              lng: points[i-1].lng + (points[i].lng - points[i-1].lng) * frac
+            });
+            next += FLOWER_STEP;
+          }
+          acc += seg;
+        }
+        return out;
+      }
+      function addFlowersToMap(map, points){
+        var cols = ["#F2607E", "#E39A2D", "#B79CED", "#3BA273"];
+        var fl = flowerLatLngs(points);
+        for (var i=0;i<fl.length;i++){
+          L.marker([fl[i].lat, fl[i].lng], {
+            icon: L.divIcon({ className: "flower-ic", html: '<span style="color:' + cols[i % cols.length] + '">✿</span>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+            interactive: false, keyboard: false
+          }).addTo(map);
+        }
+      }
+      var SPOT_HEX = { toilet:"#E39A2D", water:"#5E9CC9", fav:"#F2607E", memo:"#3BA273" };
+      function addSpotsToMap(map, spots){
+        if (!spots) return;
+        for (var i=0;i<spots.length;i++){
+          var sp = spots[i];
+          if (sp.lat == null || sp.lng == null) continue;
+          L.circleMarker([sp.lat, sp.lng], { radius: 6, color: "#FFFFFF", weight: 2, fillColor: SPOT_HEX[sp.type] || "#666666", fillOpacity: 1 })
+            .addTo(map).bindTooltip(SPOT_LABEL[sp.type] || sp.type);
+        }
+      }
+      /* 記録中マップ：成功したら true（SVGは描かない） */
+      function updateLiveMap(){
+        var box = $("liveMap"), tb = $("traceBox");
+        if (!leafletOK()){ box.hidden = true; tb.hidden = false; return false; }
+        var pts = session ? session.points : [];
+        if (!pts.length){ box.hidden = true; tb.hidden = false; return false; }
+        var wasHidden = box.hidden;
+        try {
+          tb.hidden = true; box.hidden = false;
+          if (!liveMap){
+            liveMap = L.map("liveMap", { zoomControl: false });
+            var layer = osmLayer().addTo(liveMap);
+            watchTiles(layer, function(){
+              leafletBroken = true;
+              if (liveMap){ try { liveMap.remove(); } catch(e){} liveMap = null; liveLine = null; liveStartMk = null; liveCurMk = null; }
+              renderLive();
+            });
+            liveLine = L.polyline([], { color: "#F2607E", weight: 4, lineJoin: "round" }).addTo(liveMap);
+            liveStartMk = L.circleMarker([pts[0].lat, pts[0].lng], { radius: 7, color: "#FFFFFF", weight: 2, fillColor: "#3BA273", fillOpacity: 1 }).addTo(liveMap).bindTooltip("スタート");
+            liveCurMk = L.circleMarker([pts[0].lat, pts[0].lng], { radius: 9, color: "#FFFFFF", weight: 3, fillColor: "#2E7CD6", fillOpacity: 1 }).addTo(liveMap).bindTooltip("現在地");
+            liveMap.setView([pts[0].lat, pts[0].lng], 17);
+          }
+          var latlngs = [];
+          for (var i=0;i<pts.length;i++) latlngs.push([pts[i].lat, pts[i].lng]);
+          liveLine.setLatLngs(latlngs);
+          liveStartMk.setLatLng([pts[0].lat, pts[0].lng]);
+          var last = pts[pts.length-1];
+          liveCurMk.setLatLng([last.lat, last.lng]);
+          if (session && session.status === "recording") liveMap.panTo([last.lat, last.lng], { animate: false });
+          if (wasHidden) setTimeout(function(){ if (liveMap){ try { liveMap.invalidateSize(); } catch(e){} } }, 60);
+          return true;
+        } catch(e){
+          box.hidden = true; tb.hidden = false;
+          return false;
+        }
+      }
+      /* 履歴詳細マップ（開いたときに遅延初期化） */
+      function initHistMap(div, w){
+        var pts = w.points || [];
+        var m = L.map(div, { zoomControl: false });
+        div._map = m;
+        var layer = osmLayer().addTo(m);
+        watchTiles(layer, function(){
+          try { m.remove(); } catch(e){}
+          var tb = document.createElement("div"); tb.className = "trace-box";
+          var html = traceSVG(w.points || [], w.spots || [], 190);
+          tb.innerHTML = html || '<p class="trace-empty">GPSの軌跡はありません</p>';
+          if (div.parentNode) div.parentNode.replaceChild(tb, div);
+        });
+        var latlngs = [];
+        for (var i=0;i<pts.length;i++) latlngs.push([pts[i].lat, pts[i].lng]);
+        if (latlngs.length > 1) L.polyline(latlngs, { color: "#F2607E", weight: 4, lineJoin: "round" }).addTo(m);
+        addFlowersToMap(m, pts);
+        addSpotsToMap(m, w.spots || []);
+        if (pts.length){
+          L.circleMarker([pts[0].lat, pts[0].lng], { radius: 7, color: "#FFFFFF", weight: 2, fillColor: "#3BA273", fillOpacity: 1 }).addTo(m).bindTooltip("スタート");
+          if (pts.length > 1){
+            var last = pts[pts.length-1];
+            L.circleMarker([last.lat, last.lng], { radius: 7, color: "#FFFFFF", weight: 2, fillColor: "#F2607E", fillOpacity: 1 }).addTo(m).bindTooltip("ゴール");
+            m.fitBounds(L.latLngBounds(latlngs), { padding: [24, 24] });
+          } else {
+            m.setView([pts[0].lat, pts[0].lng], 16);
+          }
+        }
+      }
+
       function setRecordingUI(){
         var active = !!session;
         $("mainBtn").hidden = active;
         $("subBtns").hidden = !active;
+        $("walkModeBtn").hidden = !(session && session.status !== "finishing");
+        if (!session) exitWalkMode();
         $("finishCard").hidden = !(session && session.status === "finishing");
         if (session){
           $("pauseBtn").textContent = session.status === "paused" ? "再開する" : "一時停止";
@@ -1429,7 +1670,7 @@
       }
       function startTick(){
         stopTick();
-        tickId = setInterval(function(){ $("timer").textContent = fmtDur(elapsedSec()); }, 500);
+        tickId = setInterval(function(){ $("timer").textContent = fmtDur(elapsedSec()); updateWalkMode(); }, 500);
       }
       function stopTick(){ if (tickId){ clearInterval(tickId); tickId = null; } }
 
@@ -1437,7 +1678,8 @@
         session = fromDraft || {
           startedAt: new Date().toISOString(), elapsedBase: 0, segStart: Date.now(),
           status: "recording", distance: 0, points: [], spots: [],
-          items: [], pointsEarned: 0, nextItemAt: ITEM_STEP, lastSurpriseDist: 0
+          items: [], pointsEarned: 0, nextItemAt: ITEM_STEP, lastSurpriseDist: 0,
+          hatchedBuddies: []
         };
         if (fromDraft){
           session.status = "paused"; session.segStart = null;
@@ -1488,6 +1730,7 @@
           points: session.points, spots: session.spots,
           items: session.items, pointsEarned: session.pointsEarned
         };
+        var hatchedIds = (session.hatchedBuddies || []).slice();
         walks.unshift(walk); saveJSON(LS_WALKS, walks);
         checkBadges(true);
         renderGameLive();
@@ -1495,8 +1738,7 @@
         $("courseInput").value = ""; $("walkMemo").value = "";
         setGps("", "まだ始まっていません");
         setRecordingUI(); renderLive();
-        toast("保存しました。おつかれさまでした");
-        switchTab("history");
+        showShareCard(walk, hatchedIds);
       });
       $("discardWalk").addEventListener("click", function(){
         var btn = this;
@@ -1557,7 +1799,8 @@
             status: "paused", distance: d.distance || 0, points: d.points || [], spots: d.spots || [],
             items: d.items || [], pointsEarned: d.pointsEarned || 0,
             nextItemAt: d.nextItemAt || (Math.floor((d.distance || 0) / ITEM_STEP) + 1) * ITEM_STEP,
-            lastSurpriseDist: d.lastSurpriseDist || 0
+            lastSurpriseDist: d.lastSurpriseDist || 0,
+            hatchedBuddies: d.hatchedBuddies || []
           });
           toast("下書きから再開しました");
         };
@@ -1596,10 +1839,17 @@
           head.appendChild(left); head.appendChild(nums);
 
           var detail = document.createElement("div"); detail.className = "walk-detail";
-          var tb = document.createElement("div"); tb.className = "trace-box";
-          var html = traceSVG(w.points || [], w.spots || [], 190);
-          tb.innerHTML = html || '<p class="trace-empty">GPSの軌跡はありません</p>';
-          detail.appendChild(tb);
+          var mapDiv = null;
+          if (leafletOK() && w.points && w.points.length){
+            mapDiv = document.createElement("div"); mapDiv.className = "map-box hist";
+            mapDiv.setAttribute("role", "img"); mapDiv.setAttribute("aria-label", "散歩コースの地図");
+            detail.appendChild(mapDiv);
+          } else {
+            var tb = document.createElement("div"); tb.className = "trace-box";
+            var html = traceSVG(w.points || [], w.spots || [], 190);
+            tb.innerHTML = html || '<p class="trace-empty">GPSの軌跡はありません</p>';
+            detail.appendChild(tb);
+          }
           var fc = flowerCountForWalk(w);
           if (fc > 0){
             var fnote = document.createElement("p");
@@ -1664,7 +1914,24 @@
           row.appendChild(del);
           detail.appendChild(row);
 
-          head.addEventListener("click", function(){ detail.classList.toggle("open"); });
+          head.addEventListener("click", function(){
+            detail.classList.toggle("open");
+            if (mapDiv && detail.classList.contains("open")){
+              if (!mapDiv._inited){
+                mapDiv._inited = true;
+                try { initHistMap(mapDiv, w); }
+                catch(e){
+                  var tb2 = document.createElement("div"); tb2.className = "trace-box";
+                  var h2 = traceSVG(w.points || [], w.spots || [], 190);
+                  tb2.innerHTML = h2 || '<p class="trace-empty">GPSの軌跡はありません</p>';
+                  if (mapDiv.parentNode) mapDiv.parentNode.replaceChild(tb2, mapDiv);
+                  mapDiv = null;
+                }
+              } else if (mapDiv._map){
+                setTimeout(function(){ try { mapDiv._map.invalidateSize(); } catch(e){} }, 60);
+              }
+            }
+          });
           item.appendChild(head); item.appendChild(detail);
           box.appendChild(item);
         });
@@ -1911,6 +2178,226 @@
         };
         reader.readAsText(f);
       });
+
+      /* ---------- 散歩モード（省電力・誤タップ防止） ---------- */
+      function updateWalkMode(){
+        var wm = $("walkMode");
+        if (!wm || wm.hidden || !session) return;
+        $("wmTime").textContent = fmtDur(elapsedSec());
+        $("wmDist").textContent = (session.distance / 1000).toFixed(2);
+        var next = session.nextItemAt || ITEM_STEP;
+        $("wmNext").textContent = "🎁 次のアイテムまで あと " + Math.max(0, Math.ceil(next - session.distance)) + "m";
+        var p = game.eggProgress;
+        $("wmEggText").textContent = "🥚 たまご 孵化まで あと " + Math.max(0, Math.ceil(EGG_GOAL - p)) + "m（" + Math.floor(p) + " / 1,000m）";
+        $("wmEggBar").style.width = Math.min(100, p / EGG_GOAL * 100) + "%";
+        $("wmGps").textContent = $("gpsText").textContent;
+      }
+      function enterWalkMode(){
+        if (!session || session.status === "finishing") return;
+        $("walkMode").hidden = false;
+        document.body.style.overflow = "hidden";
+        requestWake(); // Wake Lockが使える環境ではスリープも防ぐ
+        updateWalkMode();
+      }
+      function exitWalkMode(){
+        var wm = $("walkMode");
+        if (wm && !wm.hidden){ wm.hidden = true; document.body.style.overflow = ""; }
+        cancelWmHold();
+      }
+      $("walkModeBtn").addEventListener("click", enterWalkMode);
+      var wmHoldTimer = null;
+      function cancelWmHold(){
+        if (wmHoldTimer){ clearTimeout(wmHoldTimer); wmHoldTimer = null; }
+        var f = $("wmExitFill");
+        if (f) f.classList.remove("holding");
+      }
+      var wmExitBtn = $("wmExit");
+      wmExitBtn.addEventListener("pointerdown", function(e){
+        e.preventDefault();
+        cancelWmHold();
+        var f = $("wmExitFill");
+        void f.offsetWidth; // トランジションを最初から効かせる
+        f.classList.add("holding");
+        wmHoldTimer = setTimeout(function(){
+          wmHoldTimer = null;
+          f.classList.remove("holding");
+          exitWalkMode();
+          toast("散歩モードを終了しました");
+        }, 2000);
+      });
+      wmExitBtn.addEventListener("pointerup", cancelWmHold);
+      wmExitBtn.addEventListener("pointercancel", cancelWmHold);
+      wmExitBtn.addEventListener("pointerleave", cancelWmHold);
+      wmExitBtn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+      /* ---------- 完歩シェアカード（Canvas） ---------- */
+      function rr(ctx, x, y, w, h, r){
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+      function drawCardTrace(ctx, walk, bx, by, bw, bh){
+        var pts = walk.points || [];
+        ctx.save();
+        ctx.fillStyle = "rgba(74,52,56,.55)";
+        ctx.font = '700 30px "Hiragino Maru Gothic ProN",sans-serif';
+        ctx.textAlign = "center";
+        if (!pts.length){
+          ctx.fillText("GPSの軌跡はありません", bx + bw/2, by + bh/2 + 10);
+          ctx.restore(); return;
+        }
+        var P = 30, i, p;
+        var minLat=1e9,maxLat=-1e9,minLng=1e9,maxLng=-1e9;
+        for (i=0;i<pts.length;i++){ p = pts[i];
+          if (p.lat<minLat) minLat=p.lat; if (p.lat>maxLat) maxLat=p.lat;
+          if (p.lng<minLng) minLng=p.lng; if (p.lng>maxLng) maxLng=p.lng; }
+        var latR = Math.max(maxLat-minLat, 0.0004), lngR = Math.max(maxLng-minLng, 0.0004);
+        var sc = Math.min((bw-2*P)/lngR, (bh-2*P)/latR);
+        var cx = (minLng+maxLng)/2, cy = (minLat+maxLat)/2;
+        function X(lng){ return bx + bw/2 + (lng-cx)*sc; }
+        function Y(lat){ return by + bh/2 - (lat-cy)*sc; }
+        if (pts.length > 1){
+          ctx.beginPath();
+          for (i=0;i<pts.length;i++){ var px = X(pts[i].lng), py = Y(pts[i].lat); if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+          ctx.strokeStyle = "#F2607E"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
+          var fl = flowerLatLngs(pts);
+          var fCols = ["#F2607E","#E39A2D","#B79CED","#3BA273"];
+          ctx.font = "24px sans-serif";
+          for (i=0;i<fl.length;i++){ ctx.fillStyle = fCols[i % fCols.length]; ctx.fillText("✿", X(fl[i].lng), Y(fl[i].lat) + 8); }
+        }
+        ctx.beginPath(); ctx.arc(X(pts[0].lng), Y(pts[0].lat), 11, 0, 7);
+        ctx.fillStyle = "#3BA273"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#FFFFFF"; ctx.stroke();
+        if (pts.length > 1){
+          var lp = pts[pts.length-1];
+          ctx.beginPath(); ctx.arc(X(lp.lng), Y(lp.lat), 11, 0, 7);
+          ctx.fillStyle = "#F2607E"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#FFFFFF"; ctx.stroke();
+        }
+        ctx.restore();
+      }
+      function drawShareCard(walk, hatchedIds){
+        var cv = $("shareCanvas");
+        var ctx = cv.getContext("2d");
+        var W = 1080, H = 1080;
+        var F = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
+        var g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, "#FFF6F1"); g.addColorStop(1, "#FFE1E9");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "rgba(242,96,126,.10)";
+        for (var dx=44; dx<W; dx+=54) for (var dy=44; dy<H; dy+=54){
+          ctx.beginPath(); ctx.arc(dx + (((dy/54)|0) % 2 ? 14 : 0), dy, 5, 0, 7); ctx.fill();
+        }
+        ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+        ctx.font = "46px sans-serif";
+        ctx.fillStyle = "rgba(242,96,126,.4)"; ctx.fillText("♥", 66, 118); ctx.fillText("♥", 946, 1000);
+        ctx.fillStyle = "rgba(227,154,45,.55)"; ctx.fillText("★", 946, 118); ctx.fillText("★", 72, 992);
+        ctx.strokeStyle = "#F2607E"; ctx.lineWidth = 6; rr(ctx, 30, 30, W-60, H-60, 44); ctx.stroke();
+        ctx.strokeStyle = "rgba(242,96,126,.35)"; ctx.lineWidth = 2; rr(ctx, 48, 48, W-96, H-96, 34); ctx.stroke();
+        // 見出し
+        ctx.fillStyle = "#D64A68"; ctx.font = "900 54px " + F;
+        ctx.fillText("🐾 " + settings.dogName + "の散歩記録", 84, 140);
+        ctx.fillStyle = "#A5858A"; ctx.font = "700 37px " + F;
+        ctx.fillText(fmtDate(walk.startedAt) + (walk.course ? " ・ " + walk.course : ""), 84, 198);
+        ctx.fillStyle = "#F2607E"; ctx.font = "900 46px " + F;
+        ctx.fillText("おさんぽ完了！🎉", 84, 266);
+        // 距離（大きく）
+        var distTxt = (walk.distanceM/1000).toFixed(2);
+        ctx.fillStyle = "#4A3438"; ctx.font = "900 168px " + F;
+        ctx.fillText(distTxt, 76, 434);
+        var dw = ctx.measureText(distTxt).width;
+        ctx.fillStyle = "#D64A68"; ctx.font = "900 62px " + F;
+        ctx.fillText("km", 92 + dw, 434);
+        ctx.fillStyle = "#4A3438"; ctx.font = "700 41px " + F;
+        ctx.fillText("⏱ " + fmtDurShort(walk.durationSec) + "　・　スポット " + (walk.spots ? walk.spots.length : 0) + " 件", 84, 500);
+        // ルートのミニ軌跡
+        ctx.fillStyle = "rgba(255,255,255,.78)"; rr(ctx, 84, 532, W-168, 246, 28); ctx.fill();
+        ctx.strokeStyle = "#F7D8CF"; ctx.lineWidth = 3; rr(ctx, 84, 532, W-168, 246, 28); ctx.stroke();
+        drawCardTrace(ctx, walk, 84, 532, W-168, 246);
+        // アイテム
+        ctx.fillStyle = "#4A3438"; ctx.font = "900 35px " + F;
+        ctx.fillText("ゲットしたアイテム", 84, 838);
+        if (walk.pointsEarned){
+          ctx.fillStyle = "#E39A2D"; ctx.font = "900 40px " + F; ctx.textAlign = "right";
+          ctx.fillText("+" + walk.pointsEarned + " pt", W-84, 838);
+          ctx.textAlign = "left";
+        }
+        var items = walk.items || [];
+        ctx.font = "54px sans-serif";
+        if (items.length){
+          var gx = 84;
+          var shown = Math.min(items.length, 10);
+          for (var i=0;i<shown;i++){
+            var it = itemById(items[i].id); if (!it) continue;
+            ctx.fillText(it.glyph, gx, 906); gx += 74;
+          }
+          if (items.length > shown){ ctx.fillStyle = "#A5858A"; ctx.font = "700 34px " + F; ctx.fillText("…ほか", gx + 2, 906); }
+        } else {
+          ctx.fillStyle = "#A5858A"; ctx.font = "700 32px " + F;
+          ctx.fillText("今回はなし。次の散歩に期待！", 84, 900);
+        }
+        // 花・おとも
+        var fc = flowerCountForWalk(walk);
+        var line = "✿ 咲いた花 " + fc + " 本";
+        var hatched = [];
+        (hatchedIds || []).forEach(function(id){ var b = buddyById(id); if (b) hatched.push(b); });
+        if (hatched.length){
+          line += "　・　" + hatched.map(function(b){ return b.glyph + " " + b.name; }).join("、") + " が生まれた！";
+        }
+        ctx.fillStyle = "#D64A68"; ctx.font = "900 34px " + F;
+        ctx.fillText(line, 84, 968);
+        // フッター（レベル）
+        var li = levelInfo(totalWalkDistanceM());
+        ctx.fillStyle = "#A5858A"; ctx.font = "700 32px " + F;
+        ctx.fillText("Lv." + li.level + " " + li.title + " ・ 累計 " + (totalWalkDistanceM()/1000).toFixed(2) + " km", 84, 1022);
+        ctx.textAlign = "right";
+        ctx.fillText(settings.dogName + "の散歩記録帳 ♥", W-84, 1022);
+        ctx.textAlign = "left";
+      }
+      var shareFile = null;
+      function showShareCard(walk, hatchedIds){
+        try { drawShareCard(walk, hatchedIds); } catch(e){}
+        shareFile = null;
+        $("shareShareBtn").hidden = true;
+        var pop = $("sharePop");
+        pop.classList.add("show"); pop.setAttribute("aria-hidden", "false");
+        if (navigator.canShare && $("shareCanvas").toBlob){
+          $("shareCanvas").toBlob(function(b){
+            if (!b) return;
+            try {
+              var f = new File([b], "sanpo-card.png", { type: "image/png" });
+              if (navigator.canShare({ files: [f] })){ shareFile = f; $("shareShareBtn").hidden = false; }
+            } catch(e){}
+          }, "image/png");
+        }
+      }
+      function closeShareCard(goHistory){
+        var pop = $("sharePop");
+        pop.classList.remove("show"); pop.setAttribute("aria-hidden", "true");
+        if (goHistory) switchTab("history");
+      }
+      $("shareSaveBtn").addEventListener("click", function(){
+        var cv = $("shareCanvas");
+        if (!cv.toBlob){ toast("この環境では画像保存が使えません"); return; }
+        cv.toBlob(function(b){
+          if (!b){ toast("画像を作れませんでした"); return; }
+          var url = URL.createObjectURL(b);
+          var a = document.createElement("a");
+          var d = new Date();
+          a.href = url; a.download = "sanpo-card-" + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + ".png";
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+          toast("画像を保存しました");
+        }, "image/png");
+      });
+      $("shareShareBtn").addEventListener("click", function(){
+        if (shareFile && navigator.share){
+          navigator.share({ files: [shareFile] }).catch(function(){});
+        }
+      });
+      $("shareCloseBtn").addEventListener("click", function(){ closeShareCard(true); });
 
       /* ---------- 初期化 ---------- */
       if (window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)){
