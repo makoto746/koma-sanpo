@@ -549,6 +549,26 @@
       .wm-exit-label{position:relative;}
       .wm-note{margin-top:12px; font-size:.78rem; color:#8A6A72;}
       .toast{z-index:95;}
+
+      /* ===== 保存コース ===== */
+      .course-select-box{margin-top:12px; background:var(--surface-2); border-radius:18px; padding:12px 14px;}
+      .course-select-box select{width:100%; border:2px solid var(--line); border-radius:14px; background:var(--surface); padding:10px 12px;}
+      .course-select-hint{font-size:.78rem; color:var(--muted); margin:8px 0 0;}
+      .course-progress{margin-top:12px; background:var(--blue-soft); border:2px solid var(--line); border-radius:18px; padding:12px 14px;}
+      .course-progress .row{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:.9rem; font-weight:900;}
+      .course-progress .row .pct{color:var(--blue); font-variant-numeric:tabular-nums; white-space:nowrap;}
+      .course-progress p{font-size:.82rem; color:var(--muted); margin:8px 0 0;}
+      .course-item{padding:14px 2px; border-top:1px solid var(--line);}
+      .course-item:first-of-type{border-top:0;}
+      .course-item-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+      .course-item-name{font-family:"Zen Maru Gothic",sans-serif; font-weight:900; font-size:1.02rem;}
+      .course-item-dist{margin-left:auto; font-weight:900; font-variant-numeric:tabular-nums; flex:none;}
+      .course-stats{font-size:.85rem; color:var(--muted); margin:8px 0 0; line-height:1.6;}
+      .course-stats strong{color:var(--ink);}
+      .course-form{margin-top:10px; background:var(--surface-2); border-radius:14px; padding:12px;}
+      .course-form .btn-row{margin-top:10px;}
+      .wm-course{margin-top:18px;}
+      .wm-course-text{font-size:1.02rem; font-weight:700; color:#BFE3F5;}
     </style>
   </head>
   <body>
@@ -613,6 +633,20 @@
             </div>
             <div class="egg-bar"><i id="eggBarFill" style="width:0%"></i></div>
             <div class="level-mini"><span id="levelMiniText">Lv.1 おさんぽ見習い</span><span id="eggStageText">たまごは まだねむい…</span></div>
+          </div>
+
+          <div class="course-select-box" id="courseSelectBox">
+            <label class="flabel" for="courseSelect" style="margin-top:0;">今日のコースを選ぶ（任意）</label>
+            <select id="courseSelect" aria-label="保存コースの選択">
+              <option value="">コースを選ばない（いつも通り）</option>
+            </select>
+            <p class="course-select-hint" id="courseSelectHint">保存したコースを選ぶと、記録中に目標距離までの進み具合が出ます。コースは履歴の各散歩から保存できます。</p>
+          </div>
+
+          <div class="course-progress" id="courseProgressBox" hidden>
+            <div class="row"><span id="courseProgressTitle">コース</span><span class="pct" id="courseProgressPct">0%</span></div>
+            <div class="item-bar"><i id="courseProgressFill" style="width:0%"></i></div>
+            <p id="courseProgressText"></p>
           </div>
 
           <button type="button" class="start-btn" id="mainBtn">散歩スタート</button>
@@ -704,6 +738,11 @@
             <li>GPXの出し方：iPhoneの「フィットネス」やStravaなどからワークアウトをGPXで書き出し、このボタンで選んでください。</li>
             <li>時刻が入っていないGPXは、取り込んだ日を日付にして距離だけ取り込みます。</li>
           </ul>
+        </div>
+        <div class="card">
+          <h2>保存コース</h2>
+          <p style="margin:0 0 6px; font-size:.88rem; color:var(--muted);">お気に入りの散歩道を保存しておけます。各散歩の詳細にある「コースとして保存」から追加できます。選んだコースは「記録」タブのスタート前にも選べます。</p>
+          <div id="savedCoursesList"></div>
         </div>
         <div class="card">
           <h2>散歩の履歴</h2>
@@ -839,6 +878,10 @@
           <div class="wm-egg-text" id="wmEggText">🥚 たまご 孵化まで あと 1,000m</div>
           <div class="wm-bar"><i id="wmEggBar"></i></div>
         </div>
+        <div class="wm-course" id="wmCourseBox" hidden>
+          <div class="wm-course-text" id="wmCourseText"></div>
+          <div class="wm-bar"><i id="wmCourseBar"></i></div>
+        </div>
         <div class="wm-gps" id="wmGps"></div>
         <button type="button" class="wm-exit" id="wmExit"><span class="wm-exit-fill" id="wmExitFill"></span><span class="wm-exit-label">長押しで もどる（約2秒）</span></button>
         <p class="wm-note">誤タップ防止のため、この画面の間は他のボタンを押せません</p>
@@ -865,6 +908,7 @@
       var LS_WALKS = "koma-safari-walks-v1";
       var LS_DRAFT = "koma-safari-draft-v1";
       var LS_SET = "koma-safari-settings-v1";
+      var LS_COURSES = "koma-safari-courses-v1";
       var SPOT_LABEL = { toilet:"トイレ", water:"水分", fav:"お気に入り", memo:"メモ" };
 
       /* ---------- アイテム・ポイント ---------- */
@@ -1256,6 +1300,146 @@
 
       /* ---------- 記録セッション ---------- */
       var walks = loadJSON(LS_WALKS, []);
+      /* ---------- 保存コース ---------- */
+      var courses = loadJSON(LS_COURSES, []);
+      if (!Array.isArray(courses)) courses = [];
+      courses = courses.filter(function(c){ return c && c.id && c.name; }).map(function(c){
+        if (!Array.isArray(c.points)) c.points = [];
+        if (!Array.isArray(c.spots)) c.spots = [];
+        if (!Array.isArray(c.matchNames)) c.matchNames = c.name ? [c.name] : [];
+        if (typeof c.distanceM !== "number") c.distanceM = 0;
+        return c;
+      });
+      var selectedCourseId = "";
+      function saveCourses(){ saveJSON(LS_COURSES, courses); }
+      function courseById(id){ for (var ci=0; ci<courses.length; ci++) if (courses[ci].id === id) return courses[ci]; return null; }
+      function courseByName(name){ if (!name) return null; for (var ci=0; ci<courses.length; ci++) if (courses[ci].name === name) return courses[ci]; return null; }
+      function courseMatchedWalks(course){
+        var seen = {}, out = [];
+        var names = {};
+        if (course.name) names[course.name] = 1;
+        (course.matchNames || []).forEach(function(n){ names[n] = 1; });
+        walks.forEach(function(w){
+          if (seen[w.id]) return;
+          var hit = (course.sourceWalkId && w.id === course.sourceWalkId) || (w.courseId && w.courseId === course.id) || (w.course && names[w.course]);
+          if (hit){ seen[w.id] = 1; out.push(w); }
+        });
+        return out;
+      }
+      function courseStats(course){
+        var matched = courseMatchedWalks(course);
+        var fastest = null;
+        matched.forEach(function(w){ if (w.durationSec && w.durationSec > 0){ if (fastest === null || w.durationSec < fastest) fastest = w.durationSec; } });
+        return { count: matched.length, fastest: fastest };
+      }
+      function currentCourse(){
+        if (typeof session !== "undefined" && session && session.courseId){
+          var c = courseById(session.courseId);
+          if (c) return c;
+          if (session.courseName) return { id: session.courseId, name: session.courseName, distanceM: session.courseDistanceM || 0 };
+        }
+        if (selectedCourseId) return courseById(selectedCourseId);
+        return null;
+      }
+      function renderCourseProgress(){
+        var box = $("courseProgressBox"); if (!box) return;
+        var c = currentCourse();
+        if (!c || !session){ box.hidden = true; return; }
+        box.hidden = false;
+        var target = c.distanceM || 0;
+        var cur = session.distance || 0;
+        var pct = target > 0 ? Math.min(100, Math.floor(cur / target * 100)) : 0;
+        $("courseProgressTitle").textContent = "🗺 " + c.name;
+        $("courseProgressPct").textContent = pct + "%";
+        $("courseProgressFill").style.width = pct + "%";
+        $("courseProgressText").textContent = target > 0
+          ? ("目標 " + (target/1000).toFixed(2) + "km まで あと " + Math.max(0, Math.ceil(target - cur)) + "m（" + (cur/1000).toFixed(2) + " / " + (target/1000).toFixed(2) + "km）" + (cur >= target ? " ・ 目標達成！🎉" : ""))
+          : "目標距離が未設定のコースです";
+      }
+      function renderCourseSelect(){
+        var sel = $("courseSelect"); if (!sel) return;
+        var keep = selectedCourseId;
+        sel.innerHTML = "";
+        var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "コースを選ばない（いつも通り）"; sel.appendChild(o0);
+        courses.forEach(function(c){
+          var o = document.createElement("option"); o.value = c.id;
+          o.textContent = c.name + (c.distanceM ? "（" + (c.distanceM/1000).toFixed(2) + "km）" : "");
+          sel.appendChild(o);
+        });
+        if (keep && courseById(keep)) sel.value = keep; else { sel.value = ""; if (keep) selectedCourseId = ""; }
+        var hint = $("courseSelectHint");
+        if (hint){
+          var sc = selectedCourseId ? courseById(selectedCourseId) : null;
+          hint.textContent = sc
+            ? ("「" + sc.name + "」を選択中。目標は " + (sc.distanceM/1000).toFixed(2) + "km です。スタートすると進み具合が出ます。")
+            : (courses.length ? "保存したコースを選ぶと、記録中に目標距離までの進み具合が出ます。" : "保存したコースを選ぶと、記録中に目標距離までの進み具合が出ます。コースは履歴の各散歩から保存できます。");
+        }
+        var box = $("courseSelectBox");
+        if (box) box.style.display = session ? "none" : "";
+      }
+      function renderSavedCourses(){
+        var box = $("savedCoursesList"); if (!box) return;
+        box.innerHTML = "";
+        if (!courses.length){
+          box.innerHTML = '<p class="empty-note">まだ保存コースがありません。<br>下の履歴で散歩を開いて「コースとして保存」を押すと、ここに残せます。</p>';
+          return;
+        }
+        courses.forEach(function(c){
+          var item = document.createElement("div"); item.className = "course-item";
+          var head = document.createElement("div"); head.className = "course-item-head";
+          var nm = document.createElement("span"); nm.className = "course-item-name"; nm.textContent = "🗺 " + c.name;
+          var dist = document.createElement("span"); dist.className = "course-item-dist"; dist.textContent = (c.distanceM/1000).toFixed(2) + " km";
+          head.appendChild(nm); head.appendChild(dist);
+          item.appendChild(head);
+          var tb = document.createElement("div"); tb.className = "trace-box";
+          var html = (typeof traceSVG === "function") ? traceSVG(c.points || [], c.spots || [], 150) : null;
+          tb.innerHTML = html || '<p class="trace-empty">GPSの軌跡はありません</p>';
+          item.appendChild(tb);
+          var st = courseStats(c);
+          var stats = document.createElement("p"); stats.className = "course-stats";
+          stats.innerHTML = "";
+          var s1 = document.createElement("span"); s1.textContent = "歩いた回数 "; var b1 = document.createElement("strong"); b1.textContent = st.count + "回"; s1.appendChild(b1); stats.appendChild(s1);
+          stats.appendChild(document.createTextNode(" ・ 最速タイム "));
+          var b2 = document.createElement("strong"); b2.textContent = st.fastest !== null ? fmtDur(st.fastest) : "―"; stats.appendChild(b2);
+          stats.appendChild(document.createTextNode(" ・ 保存日 " + (c.createdAt ? fmtDate(c.createdAt) : "―")));
+          if (st.count === 0) stats.appendChild(document.createTextNode("（まだ実績がありません）"));
+          item.appendChild(stats);
+          var row = document.createElement("div"); row.className = "btn-row"; row.style.marginTop = "10px";
+          var goBtn = document.createElement("button"); goBtn.type = "button"; goBtn.className = "btn primary"; goBtn.textContent = "このコースで散歩";
+          goBtn.addEventListener("click", function(){ selectedCourseId = c.id; renderCourseSelect(); switchTab("record"); toast("「" + c.name + "」を選びました"); });
+          var renBtn = document.createElement("button"); renBtn.type = "button"; renBtn.className = "btn"; renBtn.textContent = "名前変更";
+          var delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "btn danger"; delBtn.textContent = "削除";
+          row.appendChild(goBtn); row.appendChild(renBtn); row.appendChild(delBtn);
+          item.appendChild(row);
+          var form = document.createElement("div"); form.className = "course-form"; form.hidden = true;
+          var inp = document.createElement("input"); inp.className = "text-input"; inp.type = "text"; inp.value = c.name; inp.setAttribute("aria-label", "コース名");
+          var frow = document.createElement("div"); frow.className = "btn-row";
+          var saveB = document.createElement("button"); saveB.type = "button"; saveB.className = "btn accent"; saveB.textContent = "この名前で保存";
+          var cancelB = document.createElement("button"); cancelB.type = "button"; cancelB.className = "btn ghost"; cancelB.textContent = "やめる";
+          frow.appendChild(saveB); frow.appendChild(cancelB);
+          form.appendChild(inp); form.appendChild(frow);
+          item.appendChild(form);
+          renBtn.addEventListener("click", function(){ form.hidden = !form.hidden; if (!form.hidden){ inp.value = c.name; inp.focus(); } });
+          cancelB.addEventListener("click", function(){ form.hidden = true; });
+          saveB.addEventListener("click", function(){
+            var v = inp.value.trim(); if (!v){ toast("コース名を入れてください"); return; }
+            if (!c.matchNames) c.matchNames = [];
+            if (c.matchNames.indexOf(c.name) < 0) c.matchNames.push(c.name);
+            if (c.matchNames.indexOf(v) < 0) c.matchNames.push(v);
+            c.name = v; saveCourses(); renderSavedCourses(); renderCourseSelect(); if (typeof fillCourseList === "function") fillCourseList();
+            toast("コース名を変更しました");
+          });
+          delBtn.addEventListener("click", function(){
+            twoTap(delBtn, "削除", function(){
+              courses = courses.filter(function(x){ return x.id !== c.id; });
+              if (selectedCourseId === c.id) selectedCourseId = "";
+              saveCourses(); renderSavedCourses(); renderCourseSelect();
+              toast("コースを削除しました");
+            });
+          });
+          box.appendChild(item);
+        });
+      }
       var session = null; // {startedAt, elapsedBase, segStart, status:'recording'|'paused'|'finishing', distance, points:[], spots:[]}
       var watchId = null, tickId = null, wakeLock = null, lastPos = null;
 
@@ -1321,6 +1505,9 @@
           items: session.items, pointsEarned: session.pointsEarned, nextItemAt: session.nextItemAt,
           lastSurpriseDist: session.lastSurpriseDist || 0,
           hatchedBuddies: session.hatchedBuddies || [],
+          courseId: session.courseId || null,
+          courseName: session.courseName || "",
+          courseDistanceM: session.courseDistanceM || 0,
           savedAt: Date.now()
         });
       }
@@ -1340,6 +1527,8 @@
         if (!updateLiveMap()) renderTrace($("traceBox"), session ? session.points : [], session ? session.spots : []);
         renderItemsLive();
         renderGameLive();
+        renderCourseProgress();
+        if (typeof renderCourseSelect === "function") renderCourseSelect();
         updateWalkMode();
       }
       function makeItemChip(got){
@@ -1675,12 +1864,23 @@
       function stopTick(){ if (tickId){ clearInterval(tickId); tickId = null; } }
 
       function beginSession(fromDraft){
-        session = fromDraft || {
-          startedAt: new Date().toISOString(), elapsedBase: 0, segStart: Date.now(),
-          status: "recording", distance: 0, points: [], spots: [],
-          items: [], pointsEarned: 0, nextItemAt: ITEM_STEP, lastSurpriseDist: 0,
-          hatchedBuddies: []
-        };
+        if (!fromDraft && selectedCourseId){
+          var sc = courseById(selectedCourseId);
+          session = {
+            startedAt: new Date().toISOString(), elapsedBase: 0, segStart: Date.now(),
+            status: "recording", distance: 0, points: [], spots: [],
+            items: [], pointsEarned: 0, nextItemAt: ITEM_STEP, lastSurpriseDist: 0,
+            hatchedBuddies: [],
+            courseId: sc ? sc.id : null, courseName: sc ? sc.name : "", courseDistanceM: sc ? (sc.distanceM || 0) : 0
+          };
+        } else {
+          session = fromDraft || {
+            startedAt: new Date().toISOString(), elapsedBase: 0, segStart: Date.now(),
+            status: "recording", distance: 0, points: [], spots: [],
+            items: [], pointsEarned: 0, nextItemAt: ITEM_STEP, lastSurpriseDist: 0,
+            hatchedBuddies: [], courseId: null, courseName: "", courseDistanceM: 0
+          };
+        }
         if (fromDraft){
           session.status = "paused"; session.segStart = null;
           setGps("warn", "下書きを読み込みました。「再開する」で続きを記録できます");
@@ -1692,6 +1892,7 @@
         setRecordingUI(); renderLive(); startTick(); saveDraft();
       }
 
+      if ($("courseSelect")) $("courseSelect").addEventListener("change", function(){ selectedCourseId = this.value || ""; renderCourseSelect(); renderCourseProgress(); });
       $("mainBtn").addEventListener("click", function(){ beginSession(null); toast("記録をはじめました"); });
       $("pauseBtn").addEventListener("click", function(){
         if (!session) return;
@@ -1710,22 +1911,28 @@
         session.elapsedBase = elapsedSec(); session.segStart = null; session.status = "finishing";
         stopWatch(); releaseWake(); stopTick();
         fillCourseList(); setRecordingUI(); saveDraft();
+        if (session.courseName && !$("courseInput").value) $("courseInput").value = session.courseName;
         $("finishCard").scrollIntoView({ behavior:"smooth", block:"start" });
       });
       function fillCourseList(){
         var seen = {}, names = [];
         for (var i=0;i<walks.length;i++){ var c = walks[i].course; if (c && !seen[c]){ seen[c]=1; names.push(c); } }
+        for (var ci=0; ci<courses.length; ci++){ var cn = courses[ci].name; if (cn && !seen[cn]){ seen[cn]=1; names.push(cn); } }
         var dl = $("courseList"); dl.innerHTML = "";
         for (var j=0;j<names.length;j++){ var o = document.createElement("option"); o.value = names[j]; dl.appendChild(o); }
       }
       $("saveWalk").addEventListener("click", function(){
         if (!session) return;
+        var courseNameVal = $("courseInput").value.trim();
+        var linkedCourseId = session.courseId || null;
+        if (!linkedCourseId && courseNameVal){ var lc = courseByName(courseNameVal); if (lc) linkedCourseId = lc.id; }
         var walk = {
           id: "w" + Date.now(),
           startedAt: session.startedAt,
           durationSec: Math.round(session.elapsedBase),
           distanceM: Math.round(session.distance),
-          course: $("courseInput").value.trim(),
+          course: courseNameVal,
+          courseId: linkedCourseId,
           memo: $("walkMemo").value.trim(),
           points: session.points, spots: session.spots,
           items: session.items, pointsEarned: session.pointsEarned
@@ -1800,8 +2007,10 @@
             items: d.items || [], pointsEarned: d.pointsEarned || 0,
             nextItemAt: d.nextItemAt || (Math.floor((d.distance || 0) / ITEM_STEP) + 1) * ITEM_STEP,
             lastSurpriseDist: d.lastSurpriseDist || 0,
-            hatchedBuddies: d.hatchedBuddies || []
+            hatchedBuddies: d.hatchedBuddies || [],
+            courseId: d.courseId || null, courseName: d.courseName || "", courseDistanceM: d.courseDistanceM || 0
           });
+          if (d.courseId) selectedCourseId = d.courseId;
           toast("下書きから再開しました");
         };
         $("draftDiscard").onclick = function(){
@@ -1819,6 +2028,7 @@
 
       /* ---------- 履歴 ---------- */
       function renderHistory(){
+        renderSavedCourses();
         var box = $("historyList"); box.innerHTML = "";
         if (!walks.length){
           box.innerHTML = '<p class="empty-note">まだ記録がありません。<br>「記録」タブから散歩をはじめてみてください。</p>';
@@ -1897,6 +2107,52 @@
             var srcNote = document.createElement("p"); srcNote.style.cssText = "font-size:.78rem; color:var(--muted); margin:8px 0 0;"; srcNote.textContent = "出典：GPX取り込み（Apple Watch等のワークアウト）";
             detail.appendChild(srcNote);
           }
+          // コースとして保存
+          var alreadyCourse = courses.some(function(cc){ return cc.sourceWalkId === w.id; });
+          var saveCourseWrap = document.createElement("div"); saveCourseWrap.style.marginTop = "12px";
+          var saveCourseBtn = document.createElement("button"); saveCourseBtn.type = "button"; saveCourseBtn.className = "btn accent"; saveCourseBtn.style.width = "100%";
+          saveCourseBtn.textContent = alreadyCourse ? "🗺 コースとして保存済み（もう一度保存もできます）" : "🗺 コースとして保存";
+          var courseForm = document.createElement("div"); courseForm.className = "course-form"; courseForm.hidden = true;
+          var cNameInput = document.createElement("input"); cNameInput.className = "text-input"; cNameInput.type = "text";
+          cNameInput.value = w.course || "";
+          cNameInput.placeholder = "例：川沿いコース";
+          cNameInput.setAttribute("aria-label", "保存するコース名");
+          var cHint = document.createElement("p"); cHint.style.cssText = "font-size:.8rem; color:var(--muted); margin:8px 0 0;";
+          cHint.textContent = "ルート・距離（" + (w.distanceM/1000).toFixed(2) + "km）がコースとして保存されます。同じコース名の散歩も実績に数えられます。";
+          var cRow = document.createElement("div"); cRow.className = "btn-row";
+          var cDoSave = document.createElement("button"); cDoSave.type = "button"; cDoSave.className = "btn primary"; cDoSave.textContent = "この名前でコース保存";
+          var cCancel = document.createElement("button"); cCancel.type = "button"; cCancel.className = "btn ghost"; cCancel.textContent = "やめる";
+          cRow.appendChild(cDoSave); cRow.appendChild(cCancel);
+          courseForm.appendChild(cNameInput); courseForm.appendChild(cHint); courseForm.appendChild(cRow);
+          saveCourseBtn.addEventListener("click", function(){
+            courseForm.hidden = !courseForm.hidden;
+            if (!courseForm.hidden){ if (!cNameInput.value) cNameInput.value = w.course || ""; cNameInput.focus(); }
+          });
+          cCancel.addEventListener("click", function(){ courseForm.hidden = true; });
+          cDoSave.addEventListener("click", function(){
+            var v = cNameInput.value.trim();
+            if (!v){ toast("コース名を入れてください"); return; }
+            var newCourse = {
+              id: "c" + Date.now() + Math.floor(Math.random()*1000),
+              name: v,
+              matchNames: [v],
+              points: (w.points || []).map(function(p){ return { lat:p.lat, lng:p.lng, t:p.t }; }),
+              spots: (w.spots || []).map(function(s){ return { type:s.type, text:s.text || "", elapsed:s.elapsed, at:s.at, lat:s.lat, lng:s.lng }; }),
+              distanceM: Math.round(w.distanceM || 0),
+              createdAt: new Date().toISOString(),
+              sourceWalkId: w.id
+            };
+            courses.unshift(newCourse); saveCourses();
+            // 保存元の散歩にもコース名が無ければ補う（紐づけを確実にする）
+            if (!w.course){ w.course = v; saveJSON(LS_WALKS, walks); }
+            courseForm.hidden = true;
+            saveCourseBtn.textContent = "🗺 コースとして保存済み（もう一度保存もできます）";
+            toast("コース「" + v + "」を保存しました");
+            renderSavedCourses(); renderCourseSelect(); fillCourseList();
+          });
+          saveCourseWrap.appendChild(saveCourseBtn); saveCourseWrap.appendChild(courseForm);
+          detail.appendChild(saveCourseWrap);
+
           var row = document.createElement("div"); row.className = "btn-row"; row.style.marginTop = "12px";
           if (w.points && w.points.length){
             var a = document.createElement("a"); a.className = "btn"; a.textContent = "出発地点をマップで開く";
@@ -2126,8 +2382,8 @@
 
       /* ---------- 書き出し・読み込み ---------- */
       $("exportBtn").addEventListener("click", function(){
-        if (!walks.length && !collection.points && !game.totalHatched){ toast("記録がまだありません"); return; }
-        var blob = new Blob([JSON.stringify({ app:"koma-walk-safari", version:3, exportedAt:new Date().toISOString(), walks:walks, collection:collection, game:game }, null, 2)], { type:"application/json" });
+        if (!walks.length && !collection.points && !game.totalHatched && !courses.length){ toast("記録がまだありません"); return; }
+        var blob = new Blob([JSON.stringify({ app:"koma-walk-safari", version:4, exportedAt:new Date().toISOString(), walks:walks, collection:collection, game:game, courses:courses }, null, 2)], { type:"application/json" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
         var d = new Date();
@@ -2170,8 +2426,30 @@
               else if (g.lastBuddyId) game.lastBuddyId = g.lastBuddyId;
               saveGame();
             }
+            if (data && Array.isArray(data.courses)){
+              var cids = {}; courses.forEach(function(c){ cids[c.id] = 1; });
+              var cAdded = 0;
+              data.courses.forEach(function(c){
+                if (c && c.name && !cids[c.id]){
+                  var nc = {
+                    id: c.id || ("c" + Date.now() + Math.floor(Math.random()*10000) + cAdded),
+                    name: c.name,
+                    matchNames: Array.isArray(c.matchNames) && c.matchNames.length ? c.matchNames : [c.name],
+                    points: Array.isArray(c.points) ? c.points : [],
+                    spots: Array.isArray(c.spots) ? c.spots : [],
+                    distanceM: typeof c.distanceM === "number" ? c.distanceM : 0,
+                    createdAt: c.createdAt || new Date().toISOString(),
+                    sourceWalkId: c.sourceWalkId || null
+                  };
+                  courses.push(nc); cids[nc.id] = 1; cAdded++;
+                }
+              });
+              if (cAdded) saveCourses();
+            }
             checkBadges(false);
             renderGameLive();
+            renderCourseSelect();
+            renderSavedCourses();
             toast(added ? added + "件の記録を読み込みました" : "新しい記録はありませんでした");
             renderSummary();
           } catch(e){ toast("ファイルを読み込めませんでした"); }
@@ -2190,6 +2468,22 @@
         var p = game.eggProgress;
         $("wmEggText").textContent = "🥚 たまご 孵化まで あと " + Math.max(0, Math.ceil(EGG_GOAL - p)) + "m（" + Math.floor(p) + " / 1,000m）";
         $("wmEggBar").style.width = Math.min(100, p / EGG_GOAL * 100) + "%";
+        var wmCourseBox = $("wmCourseBox");
+        if (wmCourseBox){
+          var cc = currentCourse();
+          if (cc && cc.distanceM){
+            wmCourseBox.hidden = false;
+            var cpct = Math.min(100, Math.floor(session.distance / cc.distanceM * 100));
+            $("wmCourseText").textContent = "🗺 " + cc.name + " " + cpct + "%（あと " + Math.max(0, Math.ceil(cc.distanceM - session.distance)) + "m）";
+            $("wmCourseBar").style.width = cpct + "%";
+          } else if (cc){
+            wmCourseBox.hidden = false;
+            $("wmCourseText").textContent = "🗺 " + cc.name;
+            $("wmCourseBar").style.width = "0%";
+          } else {
+            wmCourseBox.hidden = true;
+          }
+        }
         $("wmGps").textContent = $("gpsText").textContent;
       }
       function enterWalkMode(){
@@ -2405,6 +2699,8 @@
       }
       applyDogName();
       checkBadges(false);
+      renderCourseSelect();
+      renderSavedCourses();
       renderLive();
       renderGameLive();
       setRecordingUI();
