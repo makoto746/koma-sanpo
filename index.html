@@ -321,6 +321,43 @@
       .col-item .meta .nm{font-weight:700; font-size:.88rem; line-height:1.3;}
       .col-item .meta .sub{font-size:.74rem; color:var(--muted);}
       .col-item .own{margin-left:auto; font-weight:900; font-size:1.05rem; font-variant-numeric:tabular-nums; flex:none;}
+      /* ===== ゲーム（たまご・おとも・レベル） ===== */
+      .game-box{margin-top:12px; background:linear-gradient(180deg,var(--lav-soft),var(--surface-2)); border:2px solid var(--line); border-radius:18px; padding:12px 14px;}
+      .buddy-stage{display:flex; align-items:center; gap:12px;}
+      .buddy-anim{font-size:2.6rem; line-height:1; width:58px; height:58px; flex:none; display:flex; align-items:center; justify-content:center; background:var(--surface); border-radius:50%; border:2px solid var(--line); box-shadow:var(--shadow);}
+      .buddy-anim.walking{animation:buddyHop .55s ease-in-out infinite alternate;}
+      .buddy-anim.wiggle{animation:buddyWiggle .5s ease-in-out infinite;}
+      .buddy-anim.joy{animation:buddyJoy .6s ease-in-out 3;}
+      @keyframes buddyHop{from{transform:translateY(0) rotate(-4deg);} to{transform:translateY(-9px) rotate(4deg);}}
+      @keyframes buddyWiggle{0%,100%{transform:rotate(-7deg);} 50%{transform:rotate(7deg) scale(1.06);}}
+      @keyframes buddyJoy{0%,100%{transform:translateY(0) scale(1);} 30%{transform:translateY(-12px) scale(1.15) rotate(-6deg);} 60%{transform:translateY(0) scale(1.05) rotate(6deg);}}
+      .egg-title{font-weight:900; font-family:"Zen Maru Gothic",sans-serif; font-size:.98rem;}
+      .egg-sub{font-size:.82rem; color:var(--muted);}
+      .partner-line{font-size:.82rem; margin-top:2px;}
+      .partner-line .p-emoji{font-size:1.15rem; vertical-align:-.15em; display:inline-block;}
+      .partner-line .p-emoji.walking{animation:buddyHop .55s ease-in-out infinite alternate;}
+      .egg-bar{height:14px; background:var(--surface); border:2px solid var(--line); border-radius:99px; overflow:hidden; margin-top:10px;}
+      .egg-bar i{display:block; height:100%; background:linear-gradient(90deg,var(--lav),var(--accent)); border-radius:99px; transition:width .4s ease;}
+      .level-mini{display:flex; justify-content:space-between; gap:8px; font-size:.8rem; margin-top:8px; color:var(--muted); flex-wrap:wrap;}
+      .level-mini strong{color:var(--ink);}
+      .level-hero{text-align:center; padding:2px 0;}
+      .level-hero .lv{font-family:"Zen Maru Gothic",sans-serif; font-weight:900; font-size:2.2rem; color:var(--accent-deep); line-height:1.1;}
+      .level-hero .title{font-weight:900; font-size:1.05rem; margin-top:2px;}
+      .level-hero .sub{font-size:.82rem; color:var(--muted); margin-top:2px;}
+      .level-bar{height:12px; background:var(--surface-2); border:2px solid var(--line); border-radius:99px; overflow:hidden; margin-top:10px;}
+      .level-bar i{display:block; height:100%; background:linear-gradient(90deg,var(--green),var(--gold));}
+      .badge-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+      .badge-item{display:flex; gap:10px; align-items:center; background:var(--surface-2); border-radius:16px; padding:10px 12px; border:2px dashed var(--line);}
+      .badge-item.locked{opacity:.45;}
+      .badge-item .g{font-size:1.7rem; line-height:1; flex:none;}
+      .badge-item .nm{font-weight:700; font-size:.86rem; line-height:1.3;}
+      .badge-item .sub{font-size:.72rem; color:var(--muted); line-height:1.35;}
+      .buddy-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+      .flower-banner{margin-top:12px; background:var(--accent-soft); border-radius:16px; padding:12px 14px; display:flex; align-items:center; gap:12px;}
+      .flower-banner .fg{font-size:1.9rem; line-height:1;}
+      .flower-banner .fn{font-weight:900; font-size:1.25rem; font-variant-numeric:tabular-nums;}
+      .flower-banner .fl{font-size:.78rem; color:var(--muted);}
+      @media (prefers-reduced-motion: reduce){ .buddy-anim.walking,.buddy-anim.wiggle,.buddy-anim.joy,.partner-line .p-emoji.walking{animation:none !important;} .egg-bar i{transition:none;} }
 
       .toast{
         position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
@@ -488,6 +525,19 @@
             <p class="item-hint" id="surpriseHint"></p>
           </div>
 
+          <div class="game-box" id="gameBox">
+            <div class="buddy-stage">
+              <div class="buddy-anim" id="buddyAnim" aria-hidden="true">🥚</div>
+              <div style="min-width:0; flex:1;">
+                <div class="egg-title" id="eggTitle">たまごを あたため中</div>
+                <div class="egg-sub" id="eggSub">歩くと たまごが育ちます（1,000mで孵化）</div>
+                <div class="partner-line" id="partnerLine">おともは まだいません。たまごの孵化が楽しみ！</div>
+              </div>
+            </div>
+            <div class="egg-bar"><i id="eggBarFill" style="width:0%"></i></div>
+            <div class="level-mini"><span id="levelMiniText">Lv.1 おさんぽ見習い</span><span id="eggStageText">たまごは まだねむい…</span></div>
+          </div>
+
           <button type="button" class="start-btn" id="mainBtn">散歩スタート</button>
           <div class="btn-row" id="subBtns" hidden>
             <button type="button" class="btn" id="pauseBtn">一時停止</button>
@@ -583,6 +633,27 @@
       <!-- ===== アイテム ===== -->
       <section class="panel" id="panel-items" aria-labelledby="tab-items">
         <div class="card">
+          <h2>おさんぽレベル</h2>
+          <div class="level-hero">
+            <div class="lv">Lv.<span id="lvNum">1</span></div>
+            <div class="title" id="lvTitle">おさんぽ見習い</div>
+            <div class="sub" id="lvSub">累計 0.00 km ・ 次のレベルまで あと 1.00 km</div>
+          </div>
+          <div class="level-bar"><i id="lvBarFill" style="width:0%"></i></div>
+          <p style="font-size:.85rem; color:var(--muted); margin:10px 0 0;">歩いた距離の合計でレベルが上がります。1kmごとに +1 レベルです。</p>
+        </div>
+        <div class="card">
+          <h2>おとも図鑑</h2>
+          <p style="font-size:.88rem; color:var(--muted); margin:0 0 10px;">散歩でたまごが1,000m育つと孵化して「おとも」が生まれます。進み具合は次回に持ち越されます。これまで <span id="hatchTotal">0</span> 匹 生まれました。</p>
+          <div class="buddy-grid" id="buddyGrid"></div>
+          <h2 style="margin-top:18px;">最近生まれたおとも</h2>
+          <div id="recentBuddies"></div>
+        </div>
+        <div class="card">
+          <h2>バッジ</h2>
+          <div class="badge-grid" id="badgeGrid"></div>
+        </div>
+        <div class="card">
           <h2>ポイント</h2>
           <div class="points-hero">
             <div class="num"><span id="colPoints">0</span><small> pt</small></div>
@@ -613,6 +684,11 @@
             <div class="stat"><div class="num"><span id="statDist">0.0</span><small> km</small></div><div class="lab">合計距離</div></div>
             <div class="stat"><div class="num"><span id="statTime">0</span></div><div class="lab">合計時間</div></div>
             <div class="stat"><div class="num"><span id="statAvg">0.0</span><small> km</small></div><div class="lab">1回あたりの平均距離</div></div>
+          </div>
+          <div class="flower-banner">
+            <span class="fg" aria-hidden="true">✿</span>
+            <div><div class="fn"><span id="flowerCount">0</span> 本</div><div class="fl">今月の開花数 ― 歩いた道に 100mごとに花が咲きます</div></div>
+            <span style="margin-left:auto; font-size:1.2rem;" aria-hidden="true">🌸🌼</span>
           </div>
           <h2 style="margin-top:20px;">よく歩くコース</h2>
           <div id="courseRank"></div>
@@ -653,11 +729,23 @@
         <p class="summary" id="importSummary">0.00km歩きました</p>
         <p id="importItemHead" style="margin:0; font-size:.92rem;"></p>
         <div class="import-list" id="importItemList"></div>
+        <p id="importBuddyHead" style="margin:10px 0 0; font-size:.92rem; font-weight:700;"></p>
+        <div class="import-list" id="importBuddyList"></div>
         <p id="importDetail" style="font-size:.85rem; color:var(--muted); margin:8px 0 0;"></p>
         <div class="btn-row" style="margin-top:16px;">
           <button type="button" class="btn accent" id="importPopClose">履歴で見る</button>
           <button type="button" class="btn ghost" id="importPopClose2">閉じる</button>
         </div>
+      </div>
+    </div>
+    <div class="item-pop" id="hatchPop" aria-hidden="true">
+      <div class="item-pop-card rare">
+        <div class="pop-tag">たまごが孵化！</div>
+        <div class="cap">新しいおともが生まれました</div>
+        <div class="g" id="hatchGlyph">🐤</div>
+        <div class="nm" id="hatchName">ひよこ</div>
+        <div class="pt" id="hatchDesc" style="color:var(--muted); font-size:.9rem; font-weight:700;"></div>
+        <div class="pt" id="hatchTier"></div>
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
@@ -737,6 +825,241 @@
       if (typeof collection.points !== "number") collection.points = 0;
       if (!collection.log) collection.log = [];
       function saveCollection(){ saveJSON(LS_COLL, collection); }
+
+      /* ---------- ゲーム：たまご・おとも・レベル・バッジ ---------- */
+      var LS_GAME = "koma-safari-game-v1";
+      var EGG_GOAL = 1000;
+      var FLOWER_STEP = 100;
+      var BUDDIES = [
+        { id:"chick",   name:"ひよこ",       glyph:"🐤", tier:0, w:22, desc:"ぴよぴよ元気。歩くたびに小走りでついてくる。" },
+        { id:"bunny",   name:"うさぎ",       glyph:"🐰", tier:0, w:22, desc:"耳が自慢。花のにおいにすぐ気づく。" },
+        { id:"kitten",  name:"こねこ",       glyph:"🐱", tier:0, w:20, desc:"気まぐれだけど、こまとは仲良し。" },
+        { id:"duck",    name:"あひる",       glyph:"🦆", tier:0, w:18, desc:"水たまりを見ると大はしゃぎ。" },
+        { id:"frog",    name:"かえる",       glyph:"🐸", tier:0, w:18, desc:"雨上がりの散歩が大好き。" },
+        { id:"penguin", name:"ぺんぎん",     glyph:"🐧", tier:1, w:6,  desc:"よちよち歩きがかわいい、涼しげな相棒。" },
+        { id:"owl",     name:"ふくろう",     glyph:"🦉", tier:1, w:5,  desc:"夜の散歩を見守る、物知りな相棒。" },
+        { id:"fox",     name:"きつね",       glyph:"🦊", tier:1, w:5,  desc:"いたずら好き。近道をよく知っている。" },
+        { id:"unicorn", name:"ユニコーン",   glyph:"🦄", tier:2, w:1.5, desc:"めったに生まれない、夢のようなおとも。" },
+        { id:"dragon",  name:"りゅうのこ",   glyph:"🐲", tier:2, w:1.0, desc:"伝説級のおとも。小さいけれど勇ましい。" }
+      ];
+      var BUDDY_TIER = ["ふつう", "レア", "超レア"];
+      function buddyById(id){ for (var i=0;i<BUDDIES.length;i++) if (BUDDIES[i].id === id) return BUDDIES[i]; return null; }
+      function pickBuddy(){
+        var total = 0, i, r;
+        for (i=0;i<BUDDIES.length;i++) total += BUDDIES[i].w;
+        r = Math.random() * total;
+        for (i=0;i<BUDDIES.length;i++){ r -= BUDDIES[i].w; if (r <= 0) return BUDDIES[i]; }
+        return BUDDIES[0];
+      }
+      var game = loadJSON(LS_GAME, null);
+      if (!game || typeof game !== "object") game = {};
+      if (typeof game.eggProgress !== "number" || !isFinite(game.eggProgress)) game.eggProgress = 0;
+      game.eggProgress = Math.max(0, Math.min(EGG_GOAL - 1, Math.floor(game.eggProgress)));
+      if (!game.buddyCounts) game.buddyCounts = {};
+      if (typeof game.totalHatched !== "number") game.totalHatched = 0;
+      if (!game.buddyLog) game.buddyLog = [];
+      if (!game.badges) game.badges = {};
+      if (!("lastBuddyId" in game)) game.lastBuddyId = null;
+      function saveGame(){ saveJSON(LS_GAME, game); }
+      function totalWalkDistanceM(){
+        var s = 0;
+        for (var i=0;i<walks.length;i++) s += (walks[i].distanceM || 0);
+        return s;
+      }
+      function levelInfo(totalM){
+        var lv = Math.floor(totalM / 1000) + 1;
+        var into = totalM - (lv - 1) * 1000;
+        var title = "おさんぽ見習い";
+        if (lv >= 50) title = "おさんぽレジェンド";
+        else if (lv >= 20) title = "おさんぽ達人";
+        else if (lv >= 10) title = "おさんぽ名人";
+        else if (lv >= 5) title = "おさんぽ上手";
+        else if (lv >= 2) title = "おさんぽ探検隊";
+        return { level: lv, title: title, into: into, toNext: 1000 - into, pct: into / 10 };
+      }
+      var BADGES = [
+        { id:"first1k", glyph:"🌱", name:"はじめての1km", desc:"1回の散歩で1km歩いた" },
+        { id:"total10k", glyph:"🏅", name:"累計10km達成", desc:"歩いた距離の合計が10km" },
+        { id:"total50k", glyph:"🏆", name:"累計50km達成", desc:"歩いた距離の合計が50km" },
+        { id:"streak3", glyph:"🔥", name:"3日連続おさんぽ", desc:"3日連続で散歩を記録" },
+        { id:"walks10", glyph:"🎖️", name:"散歩10回", desc:"散歩を10回記録した" },
+        { id:"hatch1", glyph:"🥚", name:"はじめての孵化", desc:"おともがはじめて生まれた" },
+        { id:"hatch5", glyph:"🐾", name:"おとも5匹", desc:"おともを5匹孵化させた" },
+        { id:"item20", glyph:"🎁", name:"アイテム20個", desc:"アイテムを20個集めた" }
+      ];
+      function badgeById(id){ for (var i=0;i<BADGES.length;i++) if (BADGES[i].id === id) return BADGES[i]; return null; }
+      function hasStreak3(){
+        if (!walks.length) return false;
+        var days = {};
+        walks.forEach(function(w){ var d = new Date(w.startedAt); days[d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate()] = 1; });
+        var keys = Object.keys(days);
+        for (var i=0;i<keys.length;i++){
+          var p = keys[i].split("-");
+          var base = new Date(+p[0], +p[1], +p[2]);
+          var ok = true;
+          for (var k=1;k<3;k++){
+            var nd = new Date(base.getFullYear(), base.getMonth(), base.getDate() + k);
+            if (!days[nd.getFullYear() + "-" + nd.getMonth() + "-" + nd.getDate()]){ ok = false; break; }
+          }
+          if (ok) return true;
+        }
+        return false;
+      }
+      function checkBadges(announce){
+        var totalM = totalWalkDistanceM();
+        var itemTotal = 0, k;
+        for (k in collection.counts) itemTotal += collection.counts[k];
+        var cond = {
+          first1k: walks.some(function(w){ return (w.distanceM || 0) >= 1000; }),
+          total10k: totalM >= 10000,
+          total50k: totalM >= 50000,
+          streak3: hasStreak3(),
+          walks10: walks.length >= 10,
+          hatch1: game.totalHatched >= 1,
+          hatch5: game.totalHatched >= 5,
+          item20: itemTotal >= 20
+        };
+        var newly = [];
+        BADGES.forEach(function(b){
+          if (cond[b.id] && !game.badges[b.id]){
+            game.badges[b.id] = new Date().toISOString();
+            newly.push(b);
+          }
+        });
+        if (newly.length){
+          saveGame();
+          if (announce) toast("バッジ獲得！" + newly.map(function(b){ return b.glyph + b.name; }).join(" "));
+        }
+        return newly;
+      }
+      var hatchTimer = null;
+      function showHatchPop(b){
+        $("hatchGlyph").textContent = b.glyph;
+        $("hatchName").textContent = b.name;
+        $("hatchDesc").textContent = b.desc;
+        $("hatchTier").textContent = BUDDY_TIER[b.tier] + "のおとも ・ 通算 " + game.totalHatched + " 匹目";
+        var pop = $("hatchPop");
+        pop.classList.remove("show"); void pop.offsetWidth; pop.classList.add("show");
+        pop.setAttribute("aria-hidden", "false");
+        clearTimeout(hatchTimer);
+        hatchTimer = setTimeout(function(){ pop.classList.remove("show"); pop.setAttribute("aria-hidden", "true"); }, 4200);
+        var anim = $("buddyAnim");
+        if (anim){ anim.classList.remove("joy"); void anim.offsetWidth; anim.classList.add("joy"); }
+        if (navigator.vibrate){ try{ navigator.vibrate([90,60,90,60,220]); }catch(e){} }
+      }
+      function hatchOne(live){
+        var b = pickBuddy();
+        game.buddyCounts[b.id] = (game.buddyCounts[b.id] || 0) + 1;
+        game.totalHatched += 1;
+        game.lastBuddyId = b.id;
+        game.buddyLog.unshift({ id: b.id, at: new Date().toISOString() });
+        if (game.buddyLog.length > 100) game.buddyLog.length = 100;
+        saveGame();
+        if (live) showHatchPop(b);
+        return b;
+      }
+      /* 距離 deltaM 分たまごを育てる。live=true なら孵化ポップを出す。孵化した一覧を返す */
+      function advanceEgg(deltaM, live){
+        var hatched = [];
+        if (!deltaM || deltaM <= 0) return hatched;
+        game.eggProgress += deltaM;
+        while (game.eggProgress >= EGG_GOAL){
+          game.eggProgress -= EGG_GOAL;
+          hatched.push(hatchOne(live));
+        }
+        saveGame();
+        renderGameLive();
+        return hatched;
+      }
+      function flowerCountForWalk(w){ return Math.floor((w.distanceM || 0) / FLOWER_STEP); }
+      function renderGameLive(){
+        var anim = $("buddyAnim"); if (!anim) return;
+        var p = game.eggProgress;
+        var stage, stageText;
+        if (p < 300){ stage = "🥚"; stageText = "たまごは まだねむい…"; }
+        else if (p < 700){ stage = "🥚"; stageText = "たまごに ヒビが入った！"; }
+        else { stage = "🥚"; stageText = "たまごが ピクピク…もうすぐ！"; }
+        var walking = !!(typeof session !== "undefined" && session && session.status === "recording");
+        // 最新のおともがいれば相棒として並走表示、いなければたまごを表示
+        var last = game.lastBuddyId ? buddyById(game.lastBuddyId) : null;
+        if (last){
+          anim.textContent = last.glyph;
+          anim.classList.toggle("walking", walking);
+          anim.classList.toggle("wiggle", !walking && p >= 700);
+        } else {
+          anim.textContent = stage;
+          anim.classList.toggle("walking", false);
+          anim.classList.toggle("wiggle", p >= 700);
+        }
+        $("eggTitle").textContent = p >= 700 ? "たまごが ピクピク動いてる！" : (p >= 300 ? "たまごに ヒビが入った！" : "たまごを あたため中");
+        $("eggSub").textContent = "孵化まで あと " + Math.max(0, Math.ceil(EGG_GOAL - p)) + "m（" + Math.floor(p) + " / 1,000m）";
+        $("eggStageText").textContent = stageText;
+        $("eggBarFill").style.width = Math.min(100, p / EGG_GOAL * 100) + "%";
+        var pl = $("partnerLine");
+        if (last){
+          pl.innerHTML = "";
+          var em = document.createElement("span"); em.className = "p-emoji" + (walking ? " walking" : ""); em.textContent = last.glyph;
+          pl.appendChild(em);
+          pl.appendChild(document.createTextNode(" 最新のおとも：" + last.name + "（" + BUDDY_TIER[last.tier] + "）が一緒に歩いてるよ"));
+        } else {
+          pl.textContent = "おともは まだいません。たまごの孵化が楽しみ！";
+        }
+        var li = levelInfo(totalWalkDistanceM());
+        $("levelMiniText").innerHTML = "";
+        var st = document.createElement("strong"); st.textContent = "Lv." + li.level + " " + li.title;
+        $("levelMiniText").appendChild(st);
+        $("levelMiniText").appendChild(document.createTextNode(" ・ 累計 " + (totalWalkDistanceM()/1000).toFixed(2) + "km"));
+      }
+      function renderGamePanel(){
+        renderGameLive();
+        var totalM = totalWalkDistanceM();
+        var li = levelInfo(totalM);
+        $("lvNum").textContent = li.level;
+        $("lvTitle").textContent = li.title;
+        $("lvSub").textContent = "累計 " + (totalM/1000).toFixed(2) + " km ・ 次のレベルまで あと " + (li.toNext/1000).toFixed(2) + " km";
+        $("lvBarFill").style.width = li.pct + "%";
+        $("hatchTotal").textContent = game.totalHatched;
+        var grid = $("buddyGrid"); grid.innerHTML = "";
+        BUDDIES.forEach(function(b){
+          var n = game.buddyCounts[b.id] || 0;
+          var cell = document.createElement("div"); cell.className = "col-item" + (n ? "" : " locked");
+          var g = document.createElement("span"); g.className = "item-glyph tier-" + b.tier; g.textContent = n ? b.glyph : "🥚";
+          var meta = document.createElement("span"); meta.className = "meta";
+          var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = n ? b.name : "？？？";
+          var sub = document.createElement("div"); sub.className = "sub"; sub.textContent = n ? (BUDDY_TIER[b.tier] + " ・ " + b.desc) : (BUDDY_TIER[b.tier] + " ・ まだ出会えていない");
+          meta.appendChild(nm); meta.appendChild(sub);
+          var own = document.createElement("span"); own.className = "own"; own.textContent = n ? "×" + n : "―";
+          cell.appendChild(g); cell.appendChild(meta); cell.appendChild(own);
+          grid.appendChild(cell);
+        });
+        var rec = $("recentBuddies"); rec.innerHTML = "";
+        if (!game.buddyLog.length){
+          rec.innerHTML = '<p class="empty-note">まだおともが生まれていません。<br>散歩で合計1,000m歩くと、たまごが孵化します。</p>';
+        } else {
+          var ul = document.createElement("ul"); ul.className = "spot-log"; ul.style.marginTop = "0";
+          game.buddyLog.slice(0, 12).forEach(function(e){
+            var b = buddyById(e.id); if (!b) return;
+            var liEl = document.createElement("li");
+            var t = document.createElement("span"); t.className = "t"; t.style.minWidth = "5.4em"; t.textContent = fmtDate(e.at);
+            var tx = document.createElement("span"); tx.textContent = b.glyph + " " + b.name + "（" + BUDDY_TIER[b.tier] + "）";
+            liEl.appendChild(t); liEl.appendChild(tx);
+            ul.appendChild(liEl);
+          });
+          rec.appendChild(ul);
+        }
+        var bg = $("badgeGrid"); bg.innerHTML = "";
+        BADGES.forEach(function(b){
+          var got = !!game.badges[b.id];
+          var cell = document.createElement("div"); cell.className = "badge-item" + (got ? "" : " locked");
+          var g = document.createElement("span"); g.className = "g"; g.textContent = got ? b.glyph : "🔒";
+          var meta = document.createElement("span");
+          var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = b.name;
+          var sub = document.createElement("div"); sub.className = "sub"; sub.textContent = got ? ("獲得：" + fmtDate(game.badges[b.id])) : b.desc;
+          meta.appendChild(nm); meta.appendChild(sub);
+          cell.appendChild(g); cell.appendChild(meta);
+          bg.appendChild(cell);
+        });
+      }
 
       function $(id){ return document.getElementById(id); }
       function loadJSON(key, fallback){
@@ -849,6 +1172,8 @@
           if (d < 3) return;               // ふらつきは数えない
           if (d > 200) { lastPos = p; return; } // 飛び値は捨てる
           session.distance += d;
+          advanceEgg(d, true);
+          checkBadges(false);
           var milestoneHit = false;
           while (session.nextItemAt && session.distance >= session.nextItemAt){
             session.nextItemAt += ITEM_STEP;
@@ -899,6 +1224,7 @@
         renderSpotLog();
         renderTrace($("traceBox"), session ? session.points : [], session ? session.spots : []);
         renderItemsLive();
+        renderGameLive();
       }
       function makeItemChip(got){
         var it = itemById(got.id); if (!it) return null;
@@ -980,11 +1306,16 @@
           session.pointsEarned += it.pts;
         }
         showItemPop(it, flavor);
+        var ba = $("buddyAnim");
+        if (ba){ ba.classList.remove("joy"); void ba.offsetWidth; ba.classList.add("joy"); setTimeout(function(){ ba.classList.remove("joy"); }, 1900); }
+        checkBadges(false);
         if (navigator.vibrate){
           try { navigator.vibrate(it.tier >= 2 ? [90,60,90,60,200] : (surprise ? [50,40,90] : 60)); } catch(e){}
         }
       }
       function renderItems(){
+        checkBadges(false);
+        renderGamePanel();
         $("colPoints").textContent = collection.points;
         var total = 0, k;
         for (k in collection.counts) total += collection.counts[k];
@@ -1054,6 +1385,20 @@
         for (i=0;i<points.length;i++){ d += (i===0?"M":"L") + X(points[i].lng).toFixed(1) + " " + Y(points[i].lat).toFixed(1) + " "; }
         var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="散歩コースの軌跡">';
         if (points.length > 1) svg += '<path d="' + d + '" fill="none" stroke="#F2607E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+        // 花の足あと：軌跡に沿って FLOWER_STEP ごとに花を咲かせる（ピクミン風）
+        if (points.length > 1){
+          var fAcc = 0, fNext = FLOWER_STEP, fCount = 0;
+          var fCols = ["#F2607E","#E39A2D","#B79CED","#3BA273"];
+          for (i=1;i<points.length && fCount<80;i++){
+            fAcc += haversine(points[i-1], points[i]);
+            while (fAcc >= fNext){
+              var fx = X(points[i].lng).toFixed(1), fy = Y(points[i].lat).toFixed(1);
+              var off = (fCount % 2 === 0) ? 7 : -7;
+              svg += '<text x="' + fx + '" y="' + (parseFloat(fy) + off).toFixed(1) + '" font-size="11" text-anchor="middle" fill="' + fCols[fCount % fCols.length] + '">✿<title>花の足あと</title></text>';
+              fNext += FLOWER_STEP; fCount++;
+            }
+          }
+        }
         var spotColor = { toilet:"#E39A2D", water:"#5E9CC9", fav:"#F2607E", memo:"#3BA273" };
         if (spots) for (i=0;i<spots.length;i++){ var sp = spots[i];
           if (sp.lat == null) continue;
@@ -1144,6 +1489,8 @@
           items: session.items, pointsEarned: session.pointsEarned
         };
         walks.unshift(walk); saveJSON(LS_WALKS, walks);
+        checkBadges(true);
+        renderGameLive();
         session = null; localStorage.removeItem(LS_DRAFT);
         $("courseInput").value = ""; $("walkMemo").value = "";
         setGps("", "まだ始まっていません");
@@ -1253,6 +1600,13 @@
           var html = traceSVG(w.points || [], w.spots || [], 190);
           tb.innerHTML = html || '<p class="trace-empty">GPSの軌跡はありません</p>';
           detail.appendChild(tb);
+          var fc = flowerCountForWalk(w);
+          if (fc > 0){
+            var fnote = document.createElement("p");
+            fnote.style.cssText = "font-size:.85rem; color:var(--muted); margin:8px 0 0;";
+            fnote.textContent = "✿ この散歩で " + fc + " 本の花が咲きました（軌跡の ✿ が花の足あとです）";
+            detail.appendChild(fnote);
+          }
           if (w.spots && w.spots.length){
             var ul = document.createElement("ul"); ul.className = "spot-log";
             w.spots.forEach(function(s){
@@ -1332,6 +1686,9 @@
           dist += w.distanceM; time += w.durationSec;
           var c = w.course || "コース未定"; courses[c] = (courses[c] || 0) + 1;
         });
+        var flowers = 0;
+        list.forEach(function(w){ flowers += flowerCountForWalk(w); });
+        $("flowerCount").textContent = flowers;
         $("statCount").textContent = list.length;
         $("statDist").textContent = (dist/1000).toFixed(1);
         $("statTime").textContent = fmtDurShort(time);
@@ -1413,7 +1770,23 @@
         if (count) saveCollection();
         return { list: gotList, totalPts: totalPts };
       }
-      function showImportPop(walk, got){
+      function showImportPop(walk, got, hatched){
+        hatched = hatched || [];
+        var bh = $("importBuddyHead"), bl = $("importBuddyList");
+        if (bh && bl){
+          bl.innerHTML = "";
+          if (hatched.length){
+            bh.textContent = "🥚 たまごが " + hatched.length + " 匹分 孵化しました！";
+            hatched.forEach(function(b){
+              var chip = document.createElement("span"); chip.className = "item-chip";
+              var g = document.createElement("span"); g.className = "item-glyph tier-" + b.tier; g.textContent = b.glyph;
+              var nm = document.createElement("span"); nm.textContent = b.name + "（" + BUDDY_TIER[b.tier] + "）";
+              chip.appendChild(g); chip.appendChild(nm); bl.appendChild(chip);
+            });
+          } else {
+            bh.textContent = "🥚 たまごの進み具合：" + Math.floor(game.eggProgress) + " / 1,000m（孵化まで あと " + Math.ceil(EGG_GOAL - game.eggProgress) + "m）";
+          }
+        }
         $("importSummary").textContent = (walk.distanceM/1000).toFixed(2) + "km歩いたので、アイテムを" + got.list.length + "個ゲット！";
         $("importItemHead").textContent = got.list.length ? "獲得アイテム（合計 +" + got.totalPts + "pt）" : "500m未満だったので、今回のアイテムはありませんでした。記録は保存されました。";
         var box = $("importItemList"); box.innerHTML = "";
@@ -1467,10 +1840,12 @@
             walks.unshift(walk);
             walks.sort(function(a,b){ return new Date(b.startedAt) - new Date(a.startedAt); });
             saveJSON(LS_WALKS, walks);
-            setGpxStatus("取り込みました：" + (parsed.distanceM/1000).toFixed(2) + "km ・ アイテム" + got.list.length + "個", "ok");
+            var hatched = advanceEgg(parsed.distanceM, false);
+            checkBadges(false);
+            setGpxStatus("取り込みました：" + (parsed.distanceM/1000).toFixed(2) + "km ・ アイテム" + got.list.length + "個" + (hatched.length ? " ・ おとも" + hatched.length + "匹孵化" : ""), "ok");
             toast("Watch記録を取り込みました");
             if (navigator.vibrate){ try{ navigator.vibrate(got.list.length ? [60,40,90] : 60); }catch(e){} }
-            showImportPop(walk, got);
+            showImportPop(walk, got, hatched);
             renderHistory();
           } catch(e){
             var msg = (e && e.message === "no-points") ? "GPXの中にルート（trkpt）が見つかりませんでした。ワークアウトのGPXか確認してください。" : "GPXを読み込めませんでした。ファイルが壊れているか、形式が違う可能性があります。";
@@ -1484,8 +1859,8 @@
 
       /* ---------- 書き出し・読み込み ---------- */
       $("exportBtn").addEventListener("click", function(){
-        if (!walks.length){ toast("記録がまだありません"); return; }
-        var blob = new Blob([JSON.stringify({ app:"koma-walk-safari", version:2, exportedAt:new Date().toISOString(), walks:walks, collection:collection }, null, 2)], { type:"application/json" });
+        if (!walks.length && !collection.points && !game.totalHatched){ toast("記録がまだありません"); return; }
+        var blob = new Blob([JSON.stringify({ app:"koma-walk-safari", version:3, exportedAt:new Date().toISOString(), walks:walks, collection:collection, game:game }, null, 2)], { type:"application/json" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
         var d = new Date();
@@ -1517,6 +1892,19 @@
               if (Array.isArray(data.collection.log)) collection.log = collection.log.concat(data.collection.log).slice(0, 100);
               saveCollection();
             }
+            if (data && data.game){
+              var g = data.game;
+              if (g.buddyCounts) for (var bk in g.buddyCounts) game.buddyCounts[bk] = (game.buddyCounts[bk] || 0) + (g.buddyCounts[bk] || 0);
+              game.totalHatched += (g.totalHatched || 0);
+              if (Array.isArray(g.buddyLog)) game.buddyLog = game.buddyLog.concat(g.buddyLog).slice(0, 100);
+              if (g.badges) for (var bgk in g.badges) if (!game.badges[bgk]) game.badges[bgk] = g.badges[bgk];
+              if (typeof g.eggProgress === "number") game.eggProgress = (game.eggProgress + Math.floor(g.eggProgress)) % EGG_GOAL;
+              if (game.buddyLog.length && game.buddyLog[0]) game.lastBuddyId = game.buddyLog[0].id;
+              else if (g.lastBuddyId) game.lastBuddyId = g.lastBuddyId;
+              saveGame();
+            }
+            checkBadges(false);
+            renderGameLive();
             toast(added ? added + "件の記録を読み込みました" : "新しい記録はありませんでした");
             renderSummary();
           } catch(e){ toast("ファイルを読み込めませんでした"); }
@@ -1529,7 +1917,9 @@
         $("standaloneNote").textContent = "いまはホーム画面のアイコンから開いています。そのまま散歩に使えます。";
       }
       applyDogName();
+      checkBadges(false);
       renderLive();
+      renderGameLive();
       setRecordingUI();
       checkDraft();
     })();
