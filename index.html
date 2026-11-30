@@ -731,7 +731,7 @@
           <p style="margin:0; font-size:.9rem; color:var(--muted);">Apple Watchの「ワークアウト」で歩いた記録をGPXファイルで取り込めます。画面を閉じて歩いても、帰ってから取り込めば距離とルートが履歴に入ります。500mごとにアイテムもまとめて付きます。</p>
           <div class="btn-row" style="margin-top:12px;">
             <button type="button" class="btn accent" id="gpxImportBtn">⌚ Watch記録を取り込む（GPX）</button>
-          <p class="gpx-status">修正版です：GPXファイルが選べるようになりました</p>
+          <p class="gpx-status">修正版です：距離はWatchの記録を優先するようになりました</p>
           </div>
           <input type="file" class="hidden-file" id="gpxFile" />
           <p class="gpx-status" id="gpxStatus" role="status"></p>
@@ -2273,10 +2273,39 @@
         var durationSec = 0;
         if (firstT != null && lastT != null && lastT > firstT) durationSec = Math.round((lastT - firstT)/1000);
         var startedAt = firstT != null ? new Date(firstT).toISOString() : new Date().toISOString();
+        // メタ情報にワークアウト全体の距離・時間があれば、ルート記録の欠け（GPSが掴めるまで等）を補正する
+        var distNote = null;
+        try {
+          var metaStartMs = null;
+          var metas = doc.getElementsByTagName("metadata");
+          if (metas.length){
+            var mtEls = metas[0].getElementsByTagName("time");
+            if (mtEls.length && mtEls[0].textContent){
+              var md = new Date(mtEls[0].textContent.trim());
+              if (!isNaN(md.getTime())) metaStartMs = md.getTime();
+            }
+          }
+          var descText = "";
+          var dEls = doc.getElementsByTagName("desc");
+          for (var di=0; di<dEls.length; di++){ descText += " " + (dEls[di].textContent || ""); }
+          var dm = descText.match(/Distance\s*([\d.]+)\s*km/i);
+          var statedDistM = dm ? Math.round(parseFloat(dm[1]) * 1000) : null;
+          var um = descText.match(/Duration\s*(?:(\d+)\s*分)?\s*(\d+)\s*秒/);
+          var statedDurSec = um ? (parseInt(um[1] || "0", 10) * 60 + parseInt(um[2], 10)) : null;
+          if (statedDistM != null && statedDistM > dist){ dist = statedDistM; distNote = "stated"; }
+          if (statedDurSec != null && statedDurSec > durationSec) durationSec = statedDurSec;
+          if (metaStartMs != null && (firstT == null || metaStartMs < firstT)){
+            startedAt = new Date(metaStartMs).toISOString();
+            if (statedDurSec == null && lastT != null && metaStartMs < lastT){
+              var span = Math.round((lastT - metaStartMs)/1000);
+              if (span > durationSec) durationSec = span;
+            }
+          }
+        } catch(e){}
         // 保存形式に合わせ、t が無い点は開始時刻で補う
         var baseT = firstT != null ? firstT : Date.now();
         var savePts = pts.map(function(p, idx){ return { lat:p.lat, lng:p.lng, t: p.t != null ? p.t : baseT + idx*1000 }; });
-        return { points: savePts, distanceM: Math.round(dist), durationSec: durationSec, startedAt: startedAt, hasTime: firstT != null };
+        return { points: savePts, distanceM: Math.round(dist), durationSec: durationSec, startedAt: startedAt, hasTime: firstT != null, distNote: distNote };
       }
       function collectItemsForImport(count){
         var gotList = [];
@@ -2323,6 +2352,7 @@
         det.push("時間 " + fmtDurShort(walk.durationSec || 0));
         det.push("ルート " + (walk.points ? walk.points.length : 0) + "地点");
         if (!walk.hasTime) det.push("時刻なしのため取り込み日で保存");
+        if (walk.distNote) det.push("ルート記録が途中からのため、距離と時間はWatchの記録を採用");
         $("importDetail").textContent = det.join(" ・ ");
         $("importPop").classList.add("show");
         $("importPop").setAttribute("aria-hidden","false");
@@ -2359,6 +2389,7 @@
               pointsEarned: got.totalPts,
               imported: true,
               source: "gpx",
+              distNote: parsed.distNote || null,
               hasTime: parsed.hasTime
             };
             walks.unshift(walk);
